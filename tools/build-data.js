@@ -9,6 +9,7 @@ const path = require('path');
 
 const ROOT = path.resolve(__dirname, '..');
 const CSV_PATH = path.join(ROOT, 'dashboard-materials', '한국수자원공사_법정수질검사결과_먹는물_정수장_2025년.csv');
+const COORDS_PATH = path.join(__dirname, 'facility-coords.json');
 const HTML_PATH = path.join(ROOT, 'index.html');
 
 const OPERATOR = '한국수자원공사';
@@ -73,6 +74,19 @@ function main() {
   // 시설용량이 큰 순서. 같은 용량이면 이름 가나다순.
   facilities.sort((a, b) => (Number(b.cap) - Number(a.cap)) || a.name.localeCompare(b.name, 'ko'));
 
+  // 지도 좌표(지도 카드에서만 사용). CSV에 좌표가 없어 tools/facility-coords.json에서 시설명으로 찾는다.
+  const coords = JSON.parse(fs.readFileSync(COORDS_PATH, 'utf8'));
+  const coordByName = new Map(coords.items.map(c => [c.name, c]));
+  for (const f of facilities) {
+    const c = coordByName.get(f.name);
+    if (!c) throw new Error('좌표가 없는 시설: ' + f.name);
+    f.lat = c.lat;
+    f.lon = c.lon;
+    f.coordRef = c.ref;
+  }
+  const extraCoords = coords.items.filter(c => !byName.has(c.name)).map(c => c.name);
+  if (extraCoords.length) throw new Error('CSV에 없는 시설의 좌표: ' + extraCoords.join(', '));
+
   const payload = {
     meta: {
       sourceFile: '한국수자원공사_법정수질검사결과_먹는물_정수장_2025년.csv',
@@ -86,6 +100,7 @@ function main() {
       facilityCount: facilities.length,
       fields: FIELDS,
       columns: COLUMNS,
+      coordsFile: 'tools/facility-coords.json',
       builtBy: 'tools/build-data.js'
     },
     fields: FIELDS,
