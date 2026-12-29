@@ -121,6 +121,22 @@
   }
   .select-trigger:hover { border-color: #D4D4D4; }
   .select-trigger:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+
+  /* ---------- Print button (header) ---------- */
+  .print-btn {
+    height: 40px;
+    padding: 0 15px 0 12px;
+    border: 1px solid var(--border);
+    border-radius: 12.5px;
+    background: var(--surface);
+    display: flex; align-items: center; gap: 6px;
+    font-size: 17.5px; line-height: 20px; font-weight: 500;
+    color: var(--text); white-space: nowrap; cursor: pointer;
+  }
+  .print-btn svg { width: 20px; height: 20px; display: block; flex: none; }
+  .print-btn:hover { border-color: #D4D4D4; background: var(--muted); }
+  .print-btn:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+
   .select-value { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .select-chevron { width: 20px; height: 20px; color: var(--text-2); flex: none; display: block; }
   .select[data-open="true"] .select-chevron { transform: rotate(180deg); }
@@ -540,6 +556,21 @@
     .compare-table { min-width: 1240px; }
   }
 
+  /* ---------- 인쇄: 지금 보고 있는 리포트를 A4 세로 한 장에 맞춘다 ---------- */
+  @page { size: A4 portrait; margin: 10mm; }
+  @media print {
+    html, body { background: #FFFFFF; }
+    body { display: block; overflow: visible; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    /* fit()이 넣은 확대·축소(transform) 대신 인쇄용 배율(zoom)을 쓴다. zoom은 차지하는 자리까지 줄여 쪽 나눔에 반영된다. */
+    .viewport { width: auto !important; height: auto !important; margin: 0 !important; }
+    .stage { position: static !important; width: 1280px; transform: none !important; zoom: 0.56; overflow: visible; }
+    /* 화면 조작용 요소는 인쇄하지 않는다 */
+    .print-btn, .map-top-btn, .map-info-hint { display: none !important; }
+    .chart-tooltip, .map-tooltip { display: none !important; }
+    .select-trigger { border-color: transparent; background: transparent; }
+    .select-chevron { display: none; }
+  }
+
   /* ---------- Footer ---------- */
   .footer {
     flex: none;
@@ -577,6 +608,10 @@
             </button>
             <ul class="select-content" id="facility-listbox" role="listbox" aria-label="정수장 목록" hidden></ul>
           </div>
+          <button type="button" class="print-btn" id="print-btn" title="이 리포트를 인쇄합니다">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9V3h12v6"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8" rx="1"/></svg>
+            <span>인쇄</span>
+          </button>
         </div>
       </header>
 
@@ -2196,6 +2231,13 @@ function renderChart(fac, rows) {
     });
   }
 
+  // 상단 "인쇄" 버튼: 브라우저 인쇄 창을 연다. 인쇄 모양은 @media print 규칙이 맡는다.
+  function initPrint() {
+    var btn = document.getElementById('print-btn');
+    if (!btn) return;
+    btn.addEventListener('click', function () { window.print(); });
+  }
+
   // ---------- fit 1280px-wide canvas into the window (never enlarges); height follows the content ----------
   function fit() {
     var cw = document.documentElement.clientWidth;
@@ -2218,6 +2260,7 @@ function renderChart(fac, rows) {
     initChartEvents();
     buildMaps();
     initMapEvents();
+    initPrint();
     fit();
     requestAnimationFrame(fit); // 세로 스크롤 막대가 생겨 창 폭이 줄면 배율을 한 번 더 맞춘다
     window.addEventListener('resize', fit);
