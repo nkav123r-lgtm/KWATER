@@ -55,11 +55,22 @@ function parseCsv(text) {
   return records.filter((r) => r.length > 1 || (r.length === 1 && r[0] !== ''));
 }
 
-const FIELDS = ['ym', 'date', 'ph', 'turb', 'cl', 'coli1', 'coli2', 'bac', 'hard', 'odor', 'taste'];
-const COLUMNS = ['검사연월', '채수일자', '수소이온농도', '탁도', '잔류염소', '총대장균군', '대장균_분원성대장균군', '일반세균', '경도', '냄새', '맛'];
+const FIELDS = ['ym', 'date', 'ph', 'turb', 'cl', 'coli1', 'coli2', 'bac', 'hard', 'odor', 'taste', 'thm'];
+const COLUMNS = ['검사연월', '채수일자', '수소이온농도', '탁도', '잔류염소', '총대장균군', '대장균_분원성대장균군', '일반세균', '경도', '냄새', '맛', '총트리할로메탄'];
 const MISSING = '자료 없음';
 const NODETECT = '불검출';
-const GEO = { w: 757, h: 142, left: 34, right: 745, top: 22, bottom: 112, yMax: 0.6, ref: 0.5 };
+const NO_RESULT = '결과 없음';
+const GEO = { w: 757, h: 150, left: 48, right: 745, top: 18, bottom: 120 };
+// 비교 항목 5개(화면 코드와 같은 값): CSV 열 이름·행 인덱스·화면 이름·단위·소수 자릿수·먹는물 기준
+const COMPARE_ITEMS = [
+  { col: '탁도', idx: 3, name: '탁도', unit: 'NTU', digits: 2, limit: '0.5 NTU 이하', fixed: null },
+  { col: '총트리할로메탄', idx: 11, name: '총트리할로메탄', unit: 'mg/L', digits: 3, limit: '0.1 mg/L 이하', fixed: null },
+  { col: '잔류염소', idx: 4, name: '잔류염소', unit: 'mg/L', digits: 2, limit: '4.0 mg/L 이하', fixed: null },
+  { col: '수소이온농도', idx: 2, name: 'pH', unit: '', digits: 1, limit: '5.8~8.5', fixed: { min: 5.8, max: 8.5, ticks: [6.0, 6.5, 7.0, 7.5, 8.0, 8.5] } },
+  { col: '경도', idx: 8, name: '경도', unit: 'mg/L', digits: 0, limit: '300 mg/L 이하', fixed: null }
+];
+const CHART_COLORS = { a: '#416CB7', b: '#D9772B', median: '#8A94A6' };
+const CHART_MEDIAN_LABEL = '39곳 중앙값';
 // 지도 설정(화면 코드 MAPS와 같은 값). 원통도법: x=(경도-lonMin)*kx, y=(latMax-위도)*ky
 const MAP_CFG = {
   main: { lonMin: 125.48, latMax: 38.95, kx: 58.1, ky: 72.1, w: 270, h: 440 },
@@ -88,7 +99,173 @@ function judgeColi(a, b) {
   if (!aMissing && !bMissing) return 'ok';
   return 'missing';
 }
-function yOf(v) { return GEO.bottom - (clamp(v, 0, GEO.yMax) / GEO.yMax) * (GEO.bottom - GEO.top); }
+// ---- 비교·차트 기대값(화면 코드와 독립으로 같은 규칙을 다시 구현) ----
+let EXPECTED = null;
+function medianExp(month, item) {
+  const vals = [];
+  EXPECTED.facilities.forEach((f) => f.rows.forEach((r) => {
+    if (r[0] === month) { const v = toNumber(r[item.idx]); if (v !== null) vals.push(v); }
+  }));
+  if (!vals.length) return null;
+  vals.sort((a, b) => a - b);
+  const mid = Math.floor(vals.length / 2);
+  return vals.length % 2 ? vals[mid] : (vals[mid - 1] + vals[mid]) / 2;
+}
+function roundToExp(n, digits) { return Number(Number(n).toFixed(digits)); }
+function diffTextExp(value, median, digits) {
+  const v = toNumber(value), m = toNumber(median);
+  if (v === null || m === null) return NO_RESULT;
+  const d = roundToExp(roundToExp(v, digits) - roundToExp(m, digits), digits);
+  if (d === 0) return '중앙값과 같음';
+  return Math.abs(d).toFixed(digits) + (d > 0 ? ' 높음' : ' 낮음');
+}
+function compareLineExp(value, median, digits) {
+  const m = toNumber(median);
+  if (m === null) return '수자원공사 39곳 중앙값 ' + NO_RESULT;
+  const mText = m.toFixed(digits);
+  const d = diffTextExp(value, m, digits);
+  if (d === NO_RESULT) return '수자원공사 39곳 중앙값 ' + mText + ' · ' + NO_RESULT;
+  if (d === '중앙값과 같음') return '수자원공사 39곳 중앙값 ' + mText + '과 같음';
+  return '수자원공사 39곳 중앙값 ' + mText + '보다 ' + d;
+}
+function valueTextExp(v, item) {
+  if (v === null || v === undefined) return NO_RESULT;
+  return Number(v).toFixed(item.digits) + (item.unit ? ' ' + item.unit : '');
+}
+function tableRowsExp(fac, bFac) {
+  const ym = fac.rows[fac.rows.length - 1][0];
+  const bRow = bFac ? (bFac.rows.find((r) => r[0] === ym) || null) : null;
+  return COMPARE_ITEMS.map((it) => {
+    const cell = (v) => (v === null ? NO_RESULT : Number(v).toFixed(it.digits) + (it.unit ? ' ' + it.unit : ''));
+    const row = [it.name, cell(toNumber(fac.rows[fac.rows.length - 1][it.idx]))];
+    if (bFac) row.push(cell(bRow ? toNumber(bRow[it.idx]) : null));
+    row.push(cell(medianExp(ym, it)));
+    row.push(it.limit);
+    return row;
+  });
+}
+function decimalsOfExp(x) {
+  const s = String(x);
+  if (s.indexOf('e') >= 0) { const m = /e-(\d+)$/.exec(s); return m ? parseInt(m[1], 10) : 0; }
+  const i = s.indexOf('.');
+  return i < 0 ? 0 : s.length - i - 1;
+}
+function niceStepExp(yMax, digits) {
+  const raw = yMax / 5;
+  if (!(raw > 0)) return null;
+  const mag = Math.pow(10, Math.floor(Math.log(raw) / Math.LN10 + 1e-9));
+  const mults = [1, 2, 2.5, 5, 10];
+  let best = null;
+  for (let k = 0; k < mults.length; k++) {
+    const cand = Number((mults[k] * mag).toPrecision(12));
+    if (decimalsOfExp(cand) > digits) continue;
+    const count = Math.floor(yMax / cand + 1e-9) + 1;
+    if (count < 3 || count > 6) continue;
+    const score = Math.abs(count - 5);
+    if (!best || score < best.score) best = { step: cand, score };
+  }
+  return best ? best.step : null;
+}
+function chartScaleExp(item, values) {
+  if (item.fixed) return { min: item.fixed.min, max: item.fixed.max, ticks: item.fixed.ticks.slice() };
+  let max = null;
+  for (const v of values) if (v !== null && (max === null || v > max)) max = v;
+  const yMax = max === null || !(max > 0) ? 1 : max * 1.25;
+  const step = niceStepExp(yMax, item.digits);
+  let ticks = [];
+  if (step) for (let k = 0; k * step <= yMax + 1e-9 && ticks.length < 10; k++) ticks.push(Number((k * step).toPrecision(12)));
+  else ticks = [0, Number((yMax / 2).toFixed(item.digits)), Number(yMax.toFixed(item.digits))];
+  return { min: 0, max: yMax, ticks };
+}
+function yAtExp(v, scale) {
+  const t = (clamp(v, scale.min, scale.max) - scale.min) / (scale.max - scale.min);
+  return GEO.bottom - t * (GEO.bottom - GEO.top);
+}
+function tickLabelExp(t, item) { return item.fixed ? t.toFixed(1) : String(Number(t.toFixed(item.digits))); }
+
+// 차트 한 벌의 기대값(월별 값·y좌표·눈금·범례·점·툴팁·설명문). bFac이 null이면 B 선 없음.
+function chartModel(fac, item, bFac) {
+  const n = fac.rows.length;
+  const step = n > 1 ? (GEO.right - GEO.left) / (n - 1) : 0;
+  const months = fac.rows.map((r, i) => {
+    const bRow = bFac ? (bFac.rows.find((x) => x[0] === r[0]) || null) : null;
+    return { i, ym: r[0], date: r[1], month: monthLabel(r[0]), x: GEO.left + step * i, a: toNumber(r[item.idx]), b: bRow ? toNumber(bRow[item.idx]) : null, median: medianExp(r[0], item) };
+  });
+  const visible = [];
+  months.forEach((m) => { [m.a, m.b, m.median].forEach((v) => { if (v !== null) visible.push(v); }); });
+  const scale = chartScaleExp(item, visible);
+  months.forEach((m) => {
+    m.ys = { a: m.a === null ? null : yAtExp(m.a, scale), b: m.b === null ? null : yAtExp(m.b, scale), median: m.median === null ? null : yAtExp(m.median, scale) };
+    const ys = [m.ys.a, m.ys.b, m.ys.median].filter((y) => y !== null);
+    m.topY = ys.length ? Math.min.apply(null, ys) : null;
+  });
+  const series = [{ id: 'a', name: facilityLabel(fac.name), color: CHART_COLORS.a, dashed: false }];
+  if (bFac) series.push({ id: 'b', name: facilityLabel(bFac.name), color: CHART_COLORS.b, dashed: false });
+  series.push({ id: 'median', name: CHART_MEDIAN_LABEL, color: CHART_COLORS.median, dashed: true });
+  const drawOrder = series.slice().reverse(); // 그리는 순서(뒤 → 앞)
+  const ticks = scale.ticks.map((t) => tickLabelExp(t, item));
+  const desc = (function () { const a = fac.rows[0][0], b = fac.rows[n - 1][0]; return (a.slice(0, 4) === b.slice(0, 4) ? a.slice(0, 4) + '년 ' + monthLabel(a) + '~' + monthLabel(b) : ymLabel(a) + '~' + ymLabel(b)) + ' · 먹는물 기준 ' + item.limit; })();
+  const aria = item.name + ' 12개월 변화 그래프. ' + series.map((s) => s.name).join(', ') + '의 ' + item.name + ' 월별 값, ' + months[0].ym + '부터 ' + months[n - 1].ym + '까지.';
+  const points = months.map((m) => ({
+    ym: m.ym, date: m.date, x: fmt(m.x),
+    aria: [ymLabel(m.ym)].concat(series.map((s) => s.name + ' ' + item.name + ' ' + (m[s.id] === null ? NO_RESULT : valueTextExp(m[s.id], item)))).join(', '),
+    dots: drawOrder.filter((s) => m.ys[s.id] !== null).map((s) => ({ series: s.id, cx: fmt(m.x), cy: fmt(m.ys[s.id]), fill: s.color, r: '3', stroke: '#FFFFFF', sw: '1' }))
+  }));
+  const tips = months.map((m) => ({
+    title: ymLabel(m.ym),
+    lines: [['채수일', isBlank(m.date) ? MISSING : String(m.date)]].concat(series.map((s) => [s.name, valueTextExp(m[s.id], item)]))
+  }));
+  const segments = {};
+  drawOrder.forEach((s) => {
+    let cur = 0; const runs = [];
+    months.forEach((m) => { if (m.ys[s.id] === null) { if (cur) runs.push(cur); cur = 0; } else cur++; });
+    if (cur) runs.push(cur);
+    segments[s.id] = { runs, drawn: runs.filter((c) => c >= 2).length };
+  });
+  return { months, scale, series, drawOrder, ticks, desc, aria, points, tips, segments, step };
+}
+function compareItemExp(colOrName) { return COMPARE_ITEMS.find((it) => it.col === colOrName || it.name === colOrName) || null; }
+// 화면의 차트 선 목록(그리는 순서: 뒤 → 앞)과 채운 영역(A만) 기대값
+function expectChartPaths(cm) {
+  const out = [];
+  cm.drawOrder.forEach((s) => { for (let i = 0; i < cm.segments[s.id].drawn; i++) out.push({ series: s.id, stroke: s.color, w: '2', dash: s.dashed ? '6 4' : null }); });
+  return out;
+}
+function expectChartAreas(cm) {
+  const out = [];
+  for (let i = 0; i < cm.segments.a.drawn; i++) out.push({ fill: CHART_COLORS.a, opacity: '0.1', stroke: 'none' });
+  return out;
+}
+// 차트 항목 버튼 5개의 aria-pressed 상태
+function tabsExp(active) {
+  return COMPARE_ITEMS.map((it) => it.col + '=' + (it.col === active ? 'true' : 'false'));
+}
+// "비교할 정수장" 목록: 첫 항목 "비교 안 함", 나머지는 A를 뺀 정수장 이름 가나다순
+function compareOptionsExp(facName) {
+  return [{ value: '', label: '비교 안 함' }].concat(
+    EXPECTED.facilities.map((f) => f.name).filter((n) => n !== facName).sort((a, b) => a.localeCompare(b, 'ko')).map((n) => ({ value: n, label: facilityLabel(n) }))
+  );
+}
+// 합성 자료(빈칸·기준 초과·경계값) 행: pageSynthetic 안에서 만드는 것과 같은 값(12개월 × 11칸 → 총트리할로메탄 없음)
+function syntheticRowsExp() {
+  const mk = (o) => {
+    const row = ['2025-01', '2025-01-06', '7.1', '0.07', '0.80', '불검출', '불검출', '0', '60', '적합', '적합'];
+    for (const k in o) row[Number(k)] = o[k];
+    return row;
+  };
+  const rows = [];
+  for (let m = 1; m <= 12; m++) {
+    const ym = '2025-' + String(m).padStart(2, '0');
+    rows.push(mk({ 0: ym, 1: ym + '-05' }));
+  }
+  rows[0] = ['2025-01', '', '', '', '0.50', '불검출', '', '', '', '', ''];
+  rows[1] = ['2025-02', '2025-02-05', '8.6', '0.51', '4.1', '검출', '불검출', '101', '301', '부적합', '적합'];
+  rows[2] = ['2025-03', '2025-03-05', '5.8', '0.5', '4.0', '불검출', '불검출', '100', '300', '적합', '적합'];
+  rows[3] = ['2025-04', '2025-04-05', '5.79', '0.00', '0.00', '불검출', '불검출', '0', '0', '적합', '적합'];
+  rows[6] = ['2025-07', '2025-07-05', '7.1', '', '0.80', '불검출', '불검출', '0', '60', '적합', '적합'];
+  rows[7] = ['2025-08', '2025-08-05', '7.1', '', '0.80', '불검출', '불검출', '0', '60', '적합', '적합'];
+  return rows;
+}
 function inMetroExp(f) {
   const m = MAP_CFG.metro;
   return f.lon >= m.lonMin && f.lon <= m.lonMin + m.w / m.kx && f.lat <= m.latMax && f.lat >= m.latMax - m.h / m.ky;
@@ -156,10 +333,17 @@ function expectedView(fac) {
       const s = d.judge(raw);
       return { name: d.name, value: isBlank(raw) ? MISSING : raw + (d.unit ? ' ' + d.unit : ''), status: s, raw: isBlank(raw) ? '' : raw, icon: 'other-check ' + (s === 'ok' ? 'is-ok' : s === 'exceed' ? 'is-exceed' : 'is-missing') };
     }),
-    points: [], tips: [],
-    chartDesc: '2025년 1월~12월 · 점선은 먹는물 수질기준 0.5 NTU',
+    chartDesc: '2025년 1월~12월 · 먹는물 기준 0.5 NTU 이하',
     otherDesc: ymLabel(latest[0]) + ' 검사',
     chartFacility: fac.name,
+    // 기존 카드 아래 비교 한 줄(수소이온농도·탁도·잔류염소)
+    phLine: compareLineExp(ph, medianExp(latest[0], compareItemExp('수소이온농도')), 1),
+    turbLine: compareLineExp(turb, medianExp(latest[0], compareItemExp('탁도')), 2),
+    clLine: compareLineExp(cl, medianExp(latest[0], compareItemExp('잔류염소')), 2),
+    compareHead: ['항목', facilityLabel(fac.name), '39곳 중앙값', '먹는물 기준'], // '비교 안 함'일 때(B 열 숨김)
+    compareRows: tableRowsExp(fac, null),
+    compareDesc: ymLabel(latest[0]) + ' 검사 · 한국수자원공사 정수장 39곳 중앙값과 나란히 비교합니다',
+    legend: [facilityLabel(fac.name), CHART_MEDIAN_LABEL],
     // 지도 카드 왼쪽 '지금 보고 있는 정수장' 칸과 점 설명
     mapInfo: {
       name: facilityLabel(fac.name),
@@ -172,16 +356,6 @@ function expectedView(fac) {
     markerLabel: facilityLabel(fac.name) + ', ' + ymLabel(latest[0]) + ' 검사, ' + summaryText,
     tip: { title: facilityLabel(fac.name), lines: [['최근 검사', ymLabel(latest[0])], ['판정', summaryText]] }
   };
-  const n = fac.rows.length;
-  fac.rows.forEach((r, i) => {
-    const ym = r[0], date = r[1], raw = r[3];
-    const num = toNumber(raw);
-    const x = fmt(GEO.left + (GEO.right - GEO.left) * (n > 1 ? i / (n - 1) : 0));
-    const y = num === null ? '' : fmt(yOf(num));
-    const st = judgeRange(raw, 0, 0.5);
-    v.points.push({ ym, date, turb: raw, x, y, cx: x, cy: num === null ? fmt(GEO.bottom) : y, aria: ym + ' 채수일 ' + (isBlank(date) ? MISSING : date) + ', 탁도 ' + (num === null ? MISSING : raw + ' NTU') + ', ' + statusText(st) });
-    v.tips.push({ title: ymLabel(ym), k1: '채수일', v1: isBlank(date) ? MISSING : date, k2: '탁도', v2: num === null ? MISSING : raw + ' NTU' });
-  });
   return v;
 }
 
@@ -273,6 +447,11 @@ function pageLayout() {
     header: r('.header'), verdict: r('.verdict'),
     cards: Array.from(document.querySelectorAll('.card.metric')).map((c) => { const b = c.getBoundingClientRect(); return [b.left, b.top, b.width, b.height].map((n) => Math.round(n * 100) / 100); }),
     chartCard: r('.chart-card'), otherCard: r('.other-card'), footer: r('.footer'),
+    compareCard: r('.compare-card'), compareHead: r('.compare-head'), comparePicker: r('.compare-picker'), compareTable: r('#compare-table'),
+    compareOverflowX: getComputedStyle(document.querySelector('.compare-table-wrap')).overflowX,
+    compareTableW: document.getElementById('compare-table').offsetWidth,
+    bottom: r('.bottom'), chartHead: r('.chart-head'), chartTabs: r('.chart-tabs'), chartDesc: r('#chart-desc'), chartLegend: r('#chart-legend'), otherList: r('#other-list'),
+    phLine: r('#ph-compare'), turbLine: r('#turb-compare'), clLine: r('#cl-compare'),
     chartArea: r('.chart-area'), svg: r('#chart'),
     mapCard: r('.map-card'), mapInfo: r('.map-info'), mapBody: r('.map-body'),
     mainCanvas: r('#main-canvas'), metroCanvas: r('#metro-canvas'), mainSvg: r('#main-map'), metroSvg: r('#metro-map'),
@@ -363,6 +542,9 @@ function pageSweep() {
   const options = Array.from(document.querySelectorAll('#facility-listbox [role=option]'));
   const optionLabels = options.map((o) => o.textContent);
   const rows = [];
+  // 출발 상태 보장: 비교 안 함, 차트 항목 탁도
+  rep.compare.selectCompare(null);
+  rep.compare.selectItem('탁도');
 
   function readTip(i) {
     rep.showTip(i);
@@ -405,11 +587,14 @@ function pageSweep() {
 
   function read() {
     const svg = $('chart');
-    const pts = Array.from(svg.querySelectorAll('.chart-point')).map((g) => {
-      const c = g.querySelector('circle');
-      return { ym: g.getAttribute('data-ym'), date: g.getAttribute('data-date'), turb: g.getAttribute('data-turb'), x: g.getAttribute('data-x'), y: g.getAttribute('data-y'), cx: c.getAttribute('cx'), cy: c.getAttribute('cy'), aria: g.getAttribute('aria-label') };
-    });
+    const pts = Array.from(svg.querySelectorAll('.chart-point')).map((g) => ({
+      ym: g.getAttribute('data-ym'), date: g.getAttribute('data-date'), x: g.getAttribute('data-x'), aria: g.getAttribute('aria-label'),
+      dots: Array.from(g.querySelectorAll('circle')).map((c) => ({ series: c.getAttribute('data-series'), cx: c.getAttribute('cx'), cy: c.getAttribute('cy'), fill: c.getAttribute('fill'), r: c.getAttribute('r'), stroke: c.getAttribute('stroke'), sw: c.getAttribute('stroke-width') }))
+    }));
     const tips = pts.map((p, i) => readTip(i));
+    const chartTicks = Array.from(svg.querySelectorAll('.chart-grid text')).map((t) => t.textContent);
+    const chartPaths = Array.from(svg.querySelectorAll('.chart-line-path')).map((p) => ({ series: p.getAttribute('data-series'), stroke: p.getAttribute('stroke'), w: p.getAttribute('stroke-width'), dash: p.getAttribute('stroke-dasharray') }));
+    const chartAreas = Array.from(svg.querySelectorAll('.chart-area-path')).map((p) => ({ fill: p.getAttribute('fill'), opacity: p.getAttribute('fill-opacity'), stroke: p.getAttribute('stroke') }));
     return {
       selected: rep.getSelected(),
       label: $('facility-value').textContent,
@@ -425,8 +610,21 @@ function pageSweep() {
       coli: { value: $('coli-value').textContent, badge: $('coli-badge').textContent, status: $('coli-badge').getAttribute('data-status'), detail: $('card-coli').getAttribute('data-detail') },
       other: Array.from(document.querySelectorAll('.other-row')).map((r) => ({ name: r.getAttribute('data-item'), value: r.querySelector('.other-value').textContent, status: r.getAttribute('data-status'), raw: r.getAttribute('data-raw'), icon: r.querySelector('.other-check').className })),
       points: pts, tips,
+      chartTitle: document.querySelector('.chart-card .card-title').textContent,
+      chartTabs: Array.from(document.querySelectorAll('.chart-tab')).map((b) => b.getAttribute('data-col') + '=' + b.getAttribute('aria-pressed')),
+      chartTicks, chartPaths, chartAreas,
       chartDesc: $('chart-desc').textContent, otherDesc: $('other-desc').textContent,
-      chartFacility: svg.getAttribute('data-facility'),
+      chartFacility: svg.getAttribute('data-facility'), chartItem: svg.getAttribute('data-item'), chartCompare: svg.getAttribute('data-compare'),
+      legend: Array.from(document.querySelectorAll('#chart-legend li')).map((li) => li.textContent),
+      phCompare: $('ph-compare').textContent, turbCompare: $('turb-compare').textContent, clCompare: $('cl-compare').textContent,
+      compare: {
+        value: $('compare-value').textContent,
+        desc: $('compare-desc').textContent,
+        thead: Array.from(document.querySelectorAll('#compare-head th')).map((t) => t.textContent),
+        rows: Array.from(document.querySelectorAll('#compare-body tr')).map((tr) => Array.from(tr.children).map((c) => c.textContent)),
+        opts: Array.from(document.querySelectorAll('#compare-listbox [role="option"]')).map((o) => o.textContent),
+        selectedOpt: (document.querySelector('#compare-listbox [aria-selected="true"]') || {}).textContent || null
+      },
       mapInfo: rep.mapInfo.info(),
       mapSel: Array.from(document.querySelectorAll('.map-marker.is-selected')).map((g) => g.getAttribute('data-region') + ':' + g.getAttribute('data-name')),
       mapPressed: Array.from(document.querySelectorAll('.map-marker[aria-pressed="true"]')).map((g) => g.getAttribute('data-name')),
@@ -468,41 +666,66 @@ function pageSynthetic() {
   rows[7] = ['2025-08', '2025-08-05', '7.1', '', '0.80', '불검출', '불검출', '0', '60', '적합', '적합'];
 
   const fac = { name: '테스트', cap: '0', loc: '', src: '호소수', rows };
-  const snap = () => ({
-    date: $('date-value').textContent,
-    verdictTitle: $('verdict-title').textContent,
-    verdictDetail: $('verdict-detail').textContent,
-    verdictStatus: $('verdict').getAttribute('data-status'),
-    verdictClass: $('verdict').className,
-    phValue: $('ph-value').textContent, phBadge: $('ph-badge').textContent, phStatus: $('ph-badge').getAttribute('data-status'),
-    phDotHidden: $('ph-dot').hidden, phDotLeft: $('ph-dot').style.left, phCardMissing: $('card-ph').classList.contains('is-missing'),
-    turbValue: $('turb-value').textContent, turbBadge: $('turb-badge').textContent, turbStatus: $('turb-badge').getAttribute('data-status'),
-    turbUnitHidden: $('turb-unit').hidden, turbFill: $('turb-fill').style.width, turbFillEmpty: $('turb-fill').classList.contains('is-empty'),
-    clValue: $('cl-value').textContent, clBadge: $('cl-badge').textContent, clFill: $('cl-fill').style.width,
-    coliValue: $('coli-value').textContent, coliBadge: $('coli-badge').textContent, coliStatus: $('coli-badge').getAttribute('data-status'),
-    coliDetail: $('card-coli').getAttribute('data-detail'),
-    other: Array.from(document.querySelectorAll('.other-row')).map((r) => ({ name: r.getAttribute('data-item'), value: r.querySelector('.other-value').textContent, status: r.getAttribute('data-status'), icon: r.querySelector('.other-check').className })),
-    otherDesc: $('other-desc').textContent,
-    mapInfo: rep.mapInfo.info()
-  });
+
+  // 출발 상태 보장: 비교 안 함, 차트 항목 탁도
+  rep.compare.selectCompare(null);
+  rep.compare.selectItem('탁도');
+
+  const snap = () => {
+    const svg = $('chart');
+    return {
+      date: $('date-value').textContent,
+      verdictTitle: $('verdict-title').textContent,
+      verdictDetail: $('verdict-detail').textContent,
+      verdictStatus: $('verdict').getAttribute('data-status'),
+      verdictClass: $('verdict').className,
+      phValue: $('ph-value').textContent, phBadge: $('ph-badge').textContent, phStatus: $('ph-badge').getAttribute('data-status'),
+      phDotHidden: $('ph-dot').hidden, phDotLeft: $('ph-dot').style.left, phCardMissing: $('card-ph').classList.contains('is-missing'),
+      turbValue: $('turb-value').textContent, turbBadge: $('turb-badge').textContent, turbStatus: $('turb-badge').getAttribute('data-status'),
+      turbUnitHidden: $('turb-unit').hidden, turbFill: $('turb-fill').style.width, turbFillEmpty: $('turb-fill').classList.contains('is-empty'),
+      clValue: $('cl-value').textContent, clBadge: $('cl-badge').textContent, clFill: $('cl-fill').style.width,
+      coliValue: $('coli-value').textContent, coliBadge: $('coli-badge').textContent, coliStatus: $('coli-badge').getAttribute('data-status'),
+      coliDetail: $('card-coli').getAttribute('data-detail'),
+      other: Array.from(document.querySelectorAll('.other-row')).map((r) => ({ name: r.getAttribute('data-item'), value: r.querySelector('.other-value').textContent, status: r.getAttribute('data-status'), icon: r.querySelector('.other-check').className })),
+      otherDesc: $('other-desc').textContent,
+      phCompare: $('ph-compare').textContent, turbCompare: $('turb-compare').textContent, clCompare: $('cl-compare').textContent,
+      compareHead: Array.from(document.querySelectorAll('#compare-head th')).map((t) => t.textContent),
+      compareRows: Array.from(document.querySelectorAll('#compare-body tr')).map((tr) => Array.from(tr.children).map((c) => c.textContent)),
+      compareDesc: $('compare-desc').textContent,
+      compareValue: $('compare-value').textContent,
+      legend: Array.from(document.querySelectorAll('#chart-legend li')).map((li) => li.textContent),
+      chartDesc: $('chart-desc').textContent,
+      chartAttrs: [svg.getAttribute('data-facility'), svg.getAttribute('data-item'), svg.getAttribute('data-compare')],
+      mapInfo: rep.mapInfo.info()
+    };
+  };
+  const chartSnap = () => {
+    const svg = $('chart');
+    const pts = Array.from(svg.querySelectorAll('.chart-point')).map((g) => ({
+      ym: g.getAttribute('data-ym'), date: g.getAttribute('data-date'), x: g.getAttribute('data-x'), aria: g.getAttribute('aria-label'),
+      dots: Array.from(g.querySelectorAll('circle')).map((c) => ({ series: c.getAttribute('data-series'), cx: c.getAttribute('cx'), cy: c.getAttribute('cy'), fill: c.getAttribute('fill'), r: c.getAttribute('r'), stroke: c.getAttribute('stroke'), sw: c.getAttribute('stroke-width') }))
+    }));
+    const tips = pts.map((p, i) => {
+      rep.showTip(i);
+      const t = $('chart-tooltip');
+      const o = { hidden: t.hidden, title: t.querySelector('.tt-title').textContent, lines: Array.from(t.querySelectorAll('.tt-line')).map((l) => l.children[0].textContent + '=' + l.children[1].textContent) };
+      rep.hideTip();
+      return o;
+    });
+    return {
+      points: pts, tips,
+      ticks: Array.from(svg.querySelectorAll('.chart-grid text')).map((t) => t.textContent),
+      paths: Array.from(svg.querySelectorAll('.chart-line-path')).map((p) => ({ series: p.getAttribute('data-series'), stroke: p.getAttribute('stroke'), w: p.getAttribute('stroke-width'), dash: p.getAttribute('stroke-dasharray') })),
+      areas: Array.from(svg.querySelectorAll('.chart-area-path')).map((p) => ({ fill: p.getAttribute('fill'), opacity: p.getAttribute('fill-opacity'), stroke: p.getAttribute('stroke') })),
+      model: rep.getChartPoints(), scale: rep.getChartScale(), item: rep.getChartItem()
+    };
+  };
 
   const out = {};
   // A) 12개월 전체(빈칸 3개월 포함), 최근 달 = 12월(정상)
   T.renderFacility(fac);
-  const svg = $('chart');
-  const pts = Array.from(svg.querySelectorAll('.chart-point'));
   out.A = snap();
-  out.A.chart = {
-    points: pts.length,
-    missingIndexes: pts.map((g, i) => (g.classList.contains('is-missing') ? i : -1)).filter((i) => i >= 0),
-    missingFill: pts.filter((g) => g.classList.contains('is-missing')).map((g) => g.querySelector('circle').getAttribute('fill')),
-    missingCy: pts.filter((g) => g.classList.contains('is-missing')).map((g) => g.querySelector('circle').getAttribute('cy')),
-    missingY: pts.filter((g) => g.classList.contains('is-missing')).map((g) => g.getAttribute('data-y')),
-    missingAria: pts.filter((g) => g.classList.contains('is-missing')).map((g) => g.getAttribute('aria-label')),
-    linePaths: svg.querySelectorAll('.chart-line-path').length,
-    areaPaths: svg.querySelectorAll('.chart-area-path').length,
-    tip7: (function () { rep.showTip(6); const t = $('chart-tooltip'); const o = { hidden: t.hidden, title: t.querySelector('.tt-title').textContent, lines: Array.from(t.querySelectorAll('.tt-line')).map((l) => l.children[0].textContent + '=' + l.children[1].textContent) }; rep.hideTip(); return o; })()
-  };
+  out.A.chart = chartSnap();
   // B) 1월만 남김 → 빈칸 투성이 + 소재지 없음
   T.renderFacility({ name: '테스트', cap: '0', loc: '', src: '호소수', rows: [rows[0]] });
   out.B = snap();
@@ -521,9 +744,189 @@ function pageSynthetic() {
   // G) 대장균 하나만 불검출, 다른 하나 빈칸 → 자료 없음
   T.renderFacility({ name: '테스트', cap: '0', loc: '', src: '호소수', rows: [mk({ 5: '불검출', 6: '' })] });
   out.G = snap();
+  // H) 비교 상대(천안 정수장)와 나란히: 합성 자료에는 총트리할로메탄 값이 없다 → "결과 없음"
+  rep.compare.selectCompare('천안');
+  T.renderFacility(fac);
+  out.H = snap();
+  out.H.chart = chartSnap();
+  // I) 1개월만(값 대부분 빈칸) + 비교: 카드 아래 비교 줄에 "· 결과 없음"
+  T.renderFacility({ name: '테스트', cap: '0', loc: '', src: '호소수', rows: [rows[0]] });
+  out.I = snap();
+  out.I.chart = chartSnap();
   // 복원
+  rep.compare.selectCompare(null);
   rep.selectFacility('성남');
   return out;
+}
+
+// 비교 기능: 실제 클릭(비교할 정수장 목록·차트 항목 버튼·정수장 목록)으로 상태를 바꿔 가며 화면을 읽는다.
+function pageCompare() {
+  const rep = window.__report;
+  const $ = (id) => document.getElementById(id);
+  const svgEl = () => $('chart');
+
+  function readTip(i) {
+    rep.showTip(i);
+    const t = $('chart-tooltip');
+    const area = $('chart-area').getBoundingClientRect();
+    const r = t.getBoundingClientRect();
+    const out = {
+      hidden: t.hidden,
+      title: (t.querySelector('.tt-title') || {}).textContent || '',
+      lines: Array.from(t.querySelectorAll('.tt-line')).map((l) => [l.children[0].textContent, l.children[1].textContent]),
+      inside: !t.hidden && r.left >= area.left - 1 && r.right <= area.right + 1 && r.top >= area.top - 1 && r.bottom <= area.bottom + 1
+    };
+    rep.hideTip();
+    return out;
+  }
+  function snap() {
+    const s = svgEl();
+    const pts = Array.from(s.querySelectorAll('.chart-point')).map((g) => ({
+      ym: g.getAttribute('data-ym'), date: g.getAttribute('data-date'), x: g.getAttribute('data-x'), aria: g.getAttribute('aria-label'),
+      dots: Array.from(g.querySelectorAll('circle')).map((c) => ({ series: c.getAttribute('data-series'), cx: c.getAttribute('cx'), cy: c.getAttribute('cy'), fill: c.getAttribute('fill'), r: c.getAttribute('r'), stroke: c.getAttribute('stroke'), sw: c.getAttribute('stroke-width') }))
+    }));
+    const tips = pts.map((p, i) => readTip(i));
+    const selOpt = document.querySelector('#compare-listbox [aria-selected="true"]');
+    return {
+      selected: rep.getSelected(),
+      facilityValue: $('facility-value').textContent,
+      compare: rep.compare.getCompare(),
+      compareValue: $('compare-value').textContent,
+      thead: Array.from(document.querySelectorAll('#compare-head th')).map((t) => t.textContent),
+      rows: Array.from(document.querySelectorAll('#compare-body tr')).map((tr) => Array.from(tr.children).map((c) => c.textContent)),
+      compareDesc: $('compare-desc').textContent,
+      opts: Array.from(document.querySelectorAll('#compare-listbox [role="option"]')).map((o) => [o.getAttribute('data-value'), o.textContent]),
+      selOpt: selOpt ? selOpt.textContent : null,
+      legend: Array.from(document.querySelectorAll('#chart-legend li')).map((li) => li.textContent),
+      desc: $('chart-desc').textContent,
+      svgAttrs: [s.getAttribute('data-facility'), s.getAttribute('data-item'), s.getAttribute('data-compare')],
+      aria: s.getAttribute('aria-label'),
+      ticks: Array.from(s.querySelectorAll('.chart-grid text')).map((t) => t.textContent),
+      points: pts, tips,
+      paths: Array.from(s.querySelectorAll('.chart-line-path')).map((p) => ({ series: p.getAttribute('data-series'), stroke: p.getAttribute('stroke'), w: p.getAttribute('stroke-width'), dash: p.getAttribute('stroke-dasharray') })),
+      areas: Array.from(s.querySelectorAll('.chart-area-path')).map((p) => ({ fill: p.getAttribute('fill'), opacity: p.getAttribute('fill-opacity'), stroke: p.getAttribute('stroke') })),
+      tabs: Array.from(document.querySelectorAll('.chart-tab')).map((b) => b.getAttribute('data-col') + '=' + b.getAttribute('aria-pressed')),
+      phLine: $('ph-compare').textContent, turbLine: $('turb-compare').textContent, clLine: $('cl-compare').textContent,
+      model: rep.getChartPoints(),
+      scale: rep.getChartScale(),
+      item: rep.getChartItem(),
+      listboxHidden: $('compare-listbox').hidden,
+      expanded: $('compare-trigger').getAttribute('aria-expanded'),
+      forbidden: /좋음|나쁨|더 안전함|순위/.test($('compare-card').textContent + document.querySelector('.chart-card').textContent + document.querySelector('.metrics').textContent)
+    };
+  }
+  function clickCompareOption(value) {
+    $('compare-trigger').click();
+    const opt = Array.from(document.querySelectorAll('#compare-listbox [role="option"]')).find((o) => o.getAttribute('data-value') === value);
+    if (!opt) return false;
+    opt.click();
+    return true;
+  }
+  function clickFacilityOption(name) {
+    $('facility-trigger').click();
+    const opt = Array.from(document.querySelectorAll('#facility-listbox [role="option"]')).find((o) => o.getAttribute('data-value') === name);
+    if (!opt) return false;
+    opt.click();
+    return true;
+  }
+  function clickTab(col) { document.querySelector('.chart-tab[data-col="' + col + '"]').click(); }
+
+  const out = { steps: {}, units: {} };
+
+  // 출발: A = 청주(생활), 비교 안 함, 차트 항목 탁도
+  rep.selectFacility('청주(생활)');
+  rep.compare.selectCompare(null);
+  rep.compare.selectItem('탁도');
+  // 비교 선택 상자 열기: 첫 항목 "비교 안 함", 지금 선택된 항목이 활성
+  const ct = $('compare-trigger');
+  ct.click();
+  out.open = {
+    opened: !$('compare-listbox').hidden,
+    expanded: ct.getAttribute('aria-expanded'),
+    active: (document.querySelector('#compare-listbox [data-active="true"]') || {}).textContent || null,
+    optCount: document.querySelectorAll('#compare-listbox [role="option"]').length
+  };
+  ct.click();
+  out.open.closedAfter = $('compare-listbox').hidden && ct.getAttribute('aria-expanded') === 'false';
+  out.steps.setup = snap();
+
+  // "천안" 항목 클릭 → 비교 시작
+  out.clickedB = clickCompareOption('천안');
+  out.steps.b = snap();
+
+  // 차트 항목 버튼 클릭
+  clickTab('총트리할로메탄'); out.steps.thm = snap();
+  clickTab('잔류염소'); out.steps.cl = snap();
+  clickTab('수소이온농도'); out.steps.ph = snap();
+  clickTab('경도'); out.steps.hard = snap();
+  clickTab('탁도'); out.steps.tabBack = snap();
+
+  // "비교 안 함" 항목 클릭 → B 열·주황 선 사라짐
+  out.clickedNone = clickCompareOption('');
+  out.steps.none = snap();
+
+  // 다시 천안을 고른 뒤, 위쪽 드롭다운에서 A를 천안으로 바꾸면 비교가 "비교 안 함"으로 되돌려진다
+  out.clickedBAgain = clickCompareOption('천안');
+  out.beforeAeqB = rep.compare.getCompare();
+  out.clickedAeqB = clickFacilityOption('천안');
+  out.steps.aeqb = snap();
+
+  // A 자신·없는 정수장은 B로 거부
+  out.rejectSelf = { ret: rep.compare.selectCompare('천안'), compare: rep.compare.getCompare() };
+  out.rejectMissing = { ret: rep.compare.selectCompare('없는 정수장'), compare: rep.compare.getCompare() };
+
+  // A를 수지로 바꾼 뒤 천안 비교
+  out.clickedSuji = clickFacilityOption('수지');
+  out.sujiCompareNull = rep.compare.getCompare();
+  out.clickedSujiB = clickCompareOption('천안');
+  out.steps.suji = snap();
+
+  // A를 청주(생활)로 바꿔도 B(천안)는 유지
+  out.clickedBack = clickFacilityOption('청주(생활)');
+  out.steps.kept = snap();
+  out.selfWhileCompared = { ret: rep.compare.selectCompare('청주(생활)'), compare: rep.compare.getCompare() };
+  out.clearedByFn = rep.compare.selectCompare(null);
+  out.steps.cleared = snap();
+
+  // 단위 검사: 차이 문구
+  const d = rep.compare.diffText;
+  out.units.diff = [
+    d('0.09', 0.06, 2), d('0.06', 0.06, 2), d('0.04', 0.06, 2), d('', 0.06, 2), d('0.09', null, 2), d(null, 0.06, 2),
+    d('7.7', 7.3, 1), d('0.029', 0.02, 3), d('0.014', 0.02, 3), d('0.064', 0.06, 2), d('0.066', 0.06, 2), d('54', 53, 0), d('53', 54, 0), d('53', 53, 0), d('0.5', '0.5', 2)
+  ];
+  // 중앙값: 12개월 × 5항목, 이름으로도 찾기
+  out.units.medians = rep.compare.items.map((it) => ({
+    col: it.col,
+    vals: Array.from({ length: 12 }, (_, k) => rep.compare.getMedian('2025-' + String(k + 1).padStart(2, '0'), it.col))
+  }));
+  out.units.byName = [rep.compare.getMedian('2025-12', 'pH'), rep.compare.getMedian('2025-12', '총트리할로메탄'), rep.compare.getMedian('2025-12', '탁도')];
+  out.units.items = rep.compare.items.map((it) => [it.col, it.name, it.unit, it.digits, it.limit]);
+
+  // 복원(기본 상태)
+  rep.compare.selectItem('탁도');
+  rep.compare.selectCompare(null);
+  rep.selectFacility('성남');
+  return out;
+}
+
+// 768px 이하: 비교표 가로 스크롤
+function pageNarrow() {
+  const wrap = document.getElementById('compare-table-wrap');
+  const table = document.getElementById('compare-table');
+  const cs = getComputedStyle(wrap);
+  const before = wrap.scrollLeft;
+  wrap.scrollLeft = 40;
+  const after = wrap.scrollLeft;
+  const stage = document.getElementById('stage');
+  return {
+    inner: [window.innerWidth, window.innerHeight],
+    cw: document.documentElement.clientWidth,
+    overflowX: cs.overflowX,
+    wrapClient: wrap.clientWidth, wrapScroll: wrap.scrollWidth, tableW: table.offsetWidth,
+    before, after,
+    stageTransform: stage.style.transform,
+    scroll: [document.documentElement.scrollWidth, document.documentElement.scrollHeight]
+  };
 }
 
 function pageSmallWindow() {
@@ -601,6 +1004,7 @@ function main() {
   const log = (s) => { report.push(s); console.log(s); };
 
   const expected = buildExpected();
+  EXPECTED = expected;
   log('원본 CSV: ' + expected.totalRows + '줄 × ' + expected.columns + '열, 한국수자원공사 2025년 ' + expected.kwRows + '줄, 정수장 ' + expected.facilities.length + '곳');
 
   const metroFacs = expected.facilities.filter(inMetroExp);
@@ -654,26 +1058,44 @@ function main() {
     }
     await sleep(200);
 
-    // --- 1) 1280px 배치(지도 카드가 아래에 붙어 세로로 길어짐) ---
+    // --- 1) 1280px 배치(4개 카드 → 비교 카드 → 차트·함께 카드 → 지도 카드 순) ---
     const layout = await cdp.evaluate('(' + pageLayout.toString() + ')()');
     log('1) 1280px 레이아웃 (창 ' + layout.inner.join('×') + ', html 글자크기 ' + layout.htmlFontSize + ', stage ' + layout.stageTransform + ', 높이 ' + layout.stageH + ')');
     eq('layout', '가로 스크롤 없음(document scrollWidth)', layout.scroll[0], 1280);
     eq('layout', 'body 가로 폭', layout.scroll[2], 1280);
     near('layout', '문서 높이 = 무대 높이', layout.scroll[1], layout.stageH, 1);
-    near('layout', 'stage 높이(지도 카드 포함)', layout.stageH, 1305, 1);
+    near('layout', 'stage 높이(비교 카드 포함)', layout.stageH, 1690, 1);
     eq('layout', 'stage 배율', layout.stageTransform, 'scale(1)');
     checkRect('layout', 'viewport', layout.viewport, [0, 0, 1280, layout.stageH], 1);
     checkRect('layout', 'Header', layout.header, [30, 25, 1220, 56]);
     checkRect('layout', 'Verdict banner', layout.verdict, [30, 99, 1220, 75]);
-    [[30, 191], [340, 191], [650, 191], [960, 191]].forEach((p, i) => checkRect('layout', 'Metric card ' + (i + 1), layout.cards[i], [p[0], p[1], 290, 209]));
-    checkRect('layout', 'Trend chart card', layout.chartCard, [30, 417, 807, 240]);
-    checkRect('layout', 'Other items card', layout.otherCard, [857, 417, 393, 240]);
-    checkRect('layout', 'Chart area', layout.chartArea, [55, 495.5, 757, 142]);
-    checkRect('layout', 'Map card', layout.mapCard, [30, 675, 1220, 567.5]);
-    checkRect('layout', 'Map info panel', layout.mapInfo, [55, 760.5, 285, 462]);
-    checkRect('layout', 'Main map canvas', layout.mainCanvas, [360, 782.5, 473, 440]);
-    checkRect('layout', 'Metro map canvas', layout.metroCanvas, [853, 782.5, 372, 420]);
-    checkRect('layout', 'Footer', layout.footer, [30, 1260, 1220, 20]);
+    [[30, 191], [340, 191], [650, 191], [960, 191]].forEach((p, i) => checkRect('layout', 'Metric card ' + (i + 1), layout.cards[i], [p[0], p[1], 290, 232]));
+    checkRect('layout', '카드 아래 비교 줄 pH', layout.phLine, [55, 385.5, 240, 17]);
+    checkRect('layout', '카드 아래 비교 줄 탁도', layout.turbLine, [365, 385.5, 240, 17]);
+    checkRect('layout', '카드 아래 비교 줄 잔류염소', layout.clLine, [675, 385.5, 240, 17]);
+    // 비교 카드: 4개 카드 아래·차트 위, 가로 전체 폭(1220)
+    checkRect('layout', 'Compare card', layout.compareCard, [30, 440.5, 1220, 307.5]);
+    near('layout', '비교 카드는 4개 카드 아래 17.5px', layout.compareCard[1] - (layout.cards[0][1] + layout.cards[0][3]), 17.5, 1);
+    checkRect('layout', 'Compare card head', layout.compareHead, [55, 460.5, 1170, 53.5]);
+    checkRect('layout', 'Compare picker', layout.comparePicker, [889.25, 460.5, 335.75, 40]);
+    checkRect('layout', 'Compare table', layout.compareTable, [55, 524, 1170, 204]);
+    eq('layout', '1280px에서 비교표는 가로 스크롤 상자가 아님', layout.compareOverflowX, 'visible');
+    eq('layout', '1280px에서 비교표 폭', layout.compareTableW, 1170);
+    near('layout', '차트·함께 카드는 비교 카드 아래 17.5px', layout.bottom[1] - (layout.compareCard[1] + layout.compareCard[3]), 17.5, 1);
+    checkRect('layout', 'Bottom row', layout.bottom, [30, 765.5, 1220, 277]);
+    checkRect('layout', '12개월 변화 카드', layout.chartCard, [30, 765.5, 806.66, 277]);
+    checkRect('layout', 'Other items card', layout.otherCard, [856.66, 765.5, 393.34, 277]);
+    checkRect('layout', '차트 머리글(제목+항목 버튼)', layout.chartHead, [55, 785.5, 756.66, 30]);
+    checkRect('layout', '차트 항목 버튼 묶음', layout.chartTabs, [465.42, 786.5, 346.23, 28]);
+    checkRect('layout', '차트 아래 문구', layout.chartDesc, [55, 820.5, 756.66, 18.5]);
+    checkRect('layout', '차트 범례', layout.chartLegend, [55, 846, 756.66, 20]);
+    checkRect('layout', 'Chart area', layout.chartArea, [55, 872, 756.66, 150]);
+    checkRect('layout', '함께 검사한 항목 목록', layout.otherList, [881.66, 844, 343.34, 143]);
+    checkRect('layout', 'Map card', layout.mapCard, [30, 1060, 1220, 567.5]);
+    checkRect('layout', 'Map info panel', layout.mapInfo, [55, 1145.5, 285, 462]);
+    checkRect('layout', 'Main map canvas', layout.mainCanvas, [360, 1167.5, 473, 440]);
+    checkRect('layout', 'Metro map canvas', layout.metroCanvas, [853, 1167.5, 372, 420]);
+    checkRect('layout', 'Footer', layout.footer, [30, 1645, 1220, 20]);
 
     // --- 2) 지도 정적 상태(윤곽·점·색·설명·초기 선택) ---
     const ms = await cdp.evaluate('(' + pageMapStatic.toString() + ')()');
@@ -773,6 +1195,7 @@ function main() {
     sweep.rows.forEach((r, i) => {
       const fac = expected.facilities[i];
       const v = expectedView(fac);
+      const cm = chartModel(fac, COMPARE_ITEMS[0], null);
       const ctx = '[' + (i + 1) + '] ' + fac.name;
       eq(ctx, '선택 후 닫힘', r.open, false);
       eq(ctx, '선택 상자 표시', r.label, v.label);
@@ -788,12 +1211,25 @@ function main() {
       eq(ctx, '잔류염소 막대 너비', r.cl.fill, v.cl.fill);
       eq(ctx, '대장균 값/배지/상태', [r.coli.value, r.coli.badge, r.coli.status], [v.coli.value, v.coli.badge, v.coli.status]);
       eq(ctx, '함께 검사한 항목 4줄', r.other, v.other);
-      eq(ctx, '차트 설명', r.chartDesc, v.chartDesc);
+      eq(ctx, '카드 아래 비교 줄(pH·탁도·잔류염소)', [r.phCompare, r.turbCompare, r.clCompare], [v.phLine, v.turbLine, v.clLine]);
+      eq(ctx, '차트 제목', r.chartTitle, '12개월 변화');
+      eq(ctx, '차트 항목 버튼 상태', r.chartTabs, tabsExp('탁도'));
+      eq(ctx, '차트 아래 문구(기준)', r.chartDesc, cm.desc);
+      eq(ctx, '차트 범례', r.legend, v.legend);
+      eq(ctx, '차트 data 속성(시설·항목·비교)', [r.chartFacility, r.chartItem, r.chartCompare], [v.chartFacility, '탁도', '']);
+      eq(ctx, '차트 눈금(0~보이는 값 최댓값×1.25)', r.chartTicks, cm.ticks);
+      eq(ctx, '그래프 점 12개(월·좌표·값·설명·점)', r.points, cm.points);
+      eq(ctx, '차트 선(그리는 순서·색·굵기·점선)', r.chartPaths, expectChartPaths(cm));
+      eq(ctx, '채운 영역(A만)', r.chartAreas, expectChartAreas(cm));
+      eq(ctx, '툴팁 12개(월·채수일·A·39곳 중앙값)', r.tips.map((t) => ({ title: t.title, lines: t.lines })), cm.tips);
+      eq(ctx, '툴팁 보임·차트 안', r.tips.map((t) => [t.hidden, t.inside]), cm.tips.map(() => [false, true]));
+      eq(ctx, '비교 카드 설명', r.compare.desc, v.compareDesc);
+      eq(ctx, '비교 카드 머리글(B 없음)', r.compare.thead, v.compareHead);
+      eq(ctx, '비교 카드 값 5행(B 없음)', r.compare.rows, v.compareRows);
+      eq(ctx, '비교 선택 상자 표시', r.compare.value, '비교 안 함');
+      eq(ctx, '비교 선택 상자 선택 항목', r.compare.selectedOpt, '비교 안 함');
+      eq(ctx, '비교 선택 상자 목록(첫 항목 + A 제외 38곳 가나다순)', r.compare.opts, compareOptionsExp(fac.name).map((o) => o.label));
       eq(ctx, '함께 검사한 항목 설명', r.otherDesc, v.otherDesc);
-      eq(ctx, '차트 data-facility', r.chartFacility, v.chartFacility);
-      eq(ctx, '그래프 점 12개(월·채수일·탁도·좌표·설명)', r.points, v.points);
-      eq(ctx, '툴팁 12개(월·채수일·탁도)', r.tips.map((t) => ({ title: t.title, lines: t.lines })), v.tips.map((t) => ({ title: t.title, lines: [[t.k1, t.v1], [t.k2, t.v2]] })));
-      eq(ctx, '툴팁 보임·차트 안', r.tips.map((t) => [t.hidden, t.inside]), v.tips.map(() => [false, true]));
       eq(ctx, '넘침·잘림 없음', r.overflow, []);
       // 지도 동기화: 선택한 정수장 점만 눌림·링, 지도 안내 칸도 같은 내용
       const region = inMetroExp(fac) ? 'metro' : 'main';
@@ -805,8 +1241,149 @@ function main() {
       uiChecks += 18; chartChecks += 12; tooltipChecks += 12; mapSyncChecks += 3;
     });
     log('3) 정수장 전환(선택 상자): ' + sweep.count + '곳, 화면 값 ' + uiChecks + '묶음 대조');
-    log('   그래프 점 ' + chartChecks + '개(39곳 × 12개월) 좌표·채수일·탁도 대조, 툴팁 ' + tooltipChecks + '개 대조');
-    log('   지도 동기화(선택 점·Tab 정지점·지도 안내 칸) ' + mapSyncChecks + '묶음 대조');
+    log('   그래프 점 ' + chartChecks + '개(39곳 × 12개월) 좌표·값·A 점 대조, 툴팁 ' + tooltipChecks + '개 대조');
+    log('   비교 카드(5행·카드 아래 비교 줄·목록 39항목)·차트 눈금/선·지도 동기화 ' + mapSyncChecks + '묶음 대조');
+
+    // --- 3b) 비교 기능: 실제 클릭으로 비교 상대 선택·항목 전환·해제·A=B 되돌림 ---
+    const facOf = (n) => expected.facilities.find((f) => f.name === n);
+    const checkCmpCard = (ctx, r, facName, bName) => {
+      const fac = facOf(facName), bFac = bName ? facOf(bName) : null, v = expectedView(fac);
+      eq(ctx, '비교 선택 표시', [r.compare, r.compareValue], [bName || null, bFac ? facilityLabel(bName) : '비교 안 함']);
+      eq(ctx, '비교 카드 머리글', r.thead, ['항목', facilityLabel(facName)].concat(bFac ? [facilityLabel(bName)] : []).concat(['39곳 중앙값', '먹는물 기준']));
+      eq(ctx, '비교 카드 값', r.rows, tableRowsExp(fac, bFac));
+      eq(ctx, '비교 카드 설명', r.compareDesc, v.compareDesc);
+      eq(ctx, '카드 아래 비교 줄(pH·탁도·잔류염소)', [r.phLine, r.turbLine, r.clLine], [v.phLine, v.turbLine, v.clLine]);
+      eq(ctx, '비교 선택 상자 목록', r.opts, compareOptionsExp(facName).map((o) => [o.value, o.label]));
+      eq(ctx, '비교 선택 상자 선택 항목', r.selOpt, bFac ? facilityLabel(bName) : '비교 안 함');
+      eq(ctx, '금지 문구 없음(좋음/나쁨/더 안전함/순위)', r.forbidden, false);
+    };
+    const checkChartStep = (ctx, r, facName, itemCol, bName) => {
+      const fac = facOf(facName), item = compareItemExp(itemCol), bFac = bName ? facOf(bName) : null;
+      const cm = chartModel(fac, item, bFac);
+      eq(ctx, '차트 항목 상태', r.item, item.col);
+      eq(ctx, '차트 항목 버튼', r.tabs, tabsExp(item.col));
+      eq(ctx, '차트 data 속성(시설·항목·비교)', r.svgAttrs, [facName, item.col, bName || '']);
+      eq(ctx, '차트 설명문(aria)', r.aria, cm.aria);
+      eq(ctx, '차트 눈금', r.ticks, cm.ticks);
+      eq(ctx, '차트 점 12개(월·좌표·값·설명·점)', r.points, cm.points);
+      eq(ctx, '차트 선(그리는 순서·색·굵기·점선)', r.paths, expectChartPaths(cm));
+      eq(ctx, '채운 영역(A만)', r.areas, expectChartAreas(cm));
+      eq(ctx, '툴팁 12개(월·채수일·각 선 값)', r.tips.map((t) => ({ title: t.title, lines: t.lines })), cm.tips);
+      eq(ctx, '툴팁 보임·차트 안', r.tips.map((t) => [t.hidden, t.inside]), cm.tips.map(() => [false, true]));
+      eq(ctx, '범례', r.legend, cm.series.map((s) => s.name));
+      eq(ctx, '차트 아래 문구(기준)', r.desc, cm.desc);
+      eq(ctx, '차트 y축(최소·최대·눈금)', r.scale, { min: cm.scale.min, max: cm.scale.max, ticks: cm.scale.ticks });
+      eq(ctx, '차트 점별 값·y좌표', r.model, cm.months.map((m) => ({ ym: m.ym, date: m.date, x: m.x, a: m.a, b: m.b, median: m.median, ya: m.ys.a, yb: m.ys.b, yMedian: m.ys.median })));
+    };
+    const cmp = await cdp.evaluate('(' + pageCompare.toString() + ')()');
+    log('3b) 비교 기능: 비교할 정수장 목록·차트 항목 버튼·정수장 목록을 실제 클릭');
+    eq('cmp', '비교할 정수장 목록 열기(첫 항목 "비교 안 함" 활성, 39항목)', [cmp.open.opened, cmp.open.expanded, cmp.open.active, cmp.open.optCount, cmp.open.closedAfter], [true, 'true', '비교 안 함', 39, true]);
+    eq('cmp', '항목 클릭 성공', [cmp.clickedB, cmp.clickedNone, cmp.clickedBAgain, cmp.clickedAeqB, cmp.clickedSuji, cmp.clickedSujiB, cmp.clickedBack], [true, true, true, true, true, true, true]);
+
+    // (1) 출발: A = 청주(생활), 비교 안 함
+    checkCmpCard('cmp[setup]', cmp.steps.setup, '청주(생활)', null);
+    checkChartStep('cmp[setup]', cmp.steps.setup, '청주(생활)', '탁도', null);
+
+    // (2) "천안" 클릭 → 표·카드 줄·차트(선 3개) 모두 바뀜
+    checkCmpCard('cmp[천안]', cmp.steps.b, '청주(생활)', '천안');
+    checkChartStep('cmp[천안]', cmp.steps.b, '청주(생활)', '탁도', '천안');
+    eq('cmp[천안]', '선택 후 상자 닫힘', [cmp.steps.b.listboxHidden, cmp.steps.b.expanded], [true, 'false']);
+    eq('cmp[천안]', '정답: 표 5행(청주(생활)·천안·39곳 중앙값)', cmp.steps.b.rows, [
+      ['탁도', '0.09 NTU', '0.06 NTU', '0.06 NTU', '0.5 NTU 이하'],
+      ['총트리할로메탄', '0.029 mg/L', '0.014 mg/L', '0.020 mg/L', '0.1 mg/L 이하'],
+      ['잔류염소', '0.88 mg/L', '0.83 mg/L', '0.85 mg/L', '4.0 mg/L 이하'],
+      ['pH', '7.7', '7.5', '7.3', '5.8~8.5'],
+      ['경도', '53 mg/L', '54 mg/L', '53 mg/L', '300 mg/L 이하']]);
+    eq('cmp[천안]', '정답: 카드 아래 비교 줄', [cmp.steps.b.phLine, cmp.steps.b.turbLine, cmp.steps.b.clLine], [
+      '수자원공사 39곳 중앙값 7.3보다 0.4 높음', '수자원공사 39곳 중앙값 0.06보다 0.03 높음', '수자원공사 39곳 중앙값 0.85보다 0.03 높음']);
+    eq('cmp[천안]', '선 3개(그리는 순서: 중앙값 점선 → B → A)', cmp.steps.b.paths.map((p) => [p.series, p.stroke, p.w, p.dash]), [
+      ['median', '#8A94A6', '2', '6 4'], ['b', '#D9772B', '2', null], ['a', '#416CB7', '2', null]]);
+    eq('cmp[천안]', '범례 3개', cmp.steps.b.legend, ['청주(생활) 정수장', '천안 정수장', '39곳 중앙값']);
+    eq('cmp[천안]', 'A만 채운 영역', cmp.steps.b.areas, [{ fill: '#416CB7', opacity: '0.1', stroke: 'none' }]);
+
+    // (3) 항목 버튼 클릭: 총트리할로메탄(정답: 2025년 8월 0.036/0.034/0.033) · 잔류염소 · pH · 경도
+    checkChartStep('cmp[THM]', cmp.steps.thm, '청주(생활)', '총트리할로메탄', '천안');
+    checkChartStep('cmp[잔류염소]', cmp.steps.cl, '청주(생활)', '잔류염소', '천안');
+    checkChartStep('cmp[pH]', cmp.steps.ph, '청주(생활)', '수소이온농도', '천안');
+    checkChartStep('cmp[경도]', cmp.steps.hard, '청주(생활)', '경도', '천안');
+    eq('cmp[항목]', '차트 아래 기준 문구(항목마다)', [cmp.steps.thm.desc, cmp.steps.cl.desc, cmp.steps.ph.desc, cmp.steps.hard.desc], [
+      '2025년 1월~12월 · 먹는물 기준 0.1 mg/L 이하', '2025년 1월~12월 · 먹는물 기준 4.0 mg/L 이하', '2025년 1월~12월 · 먹는물 기준 5.8~8.5', '2025년 1월~12월 · 먹는물 기준 300 mg/L 이하']);
+    eq('cmp[THM]', '정답: 2025년 8월 청주/천안/39곳 중앙값', [cmp.steps.thm.model[7].a, cmp.steps.thm.model[7].b, cmp.steps.thm.model[7].median], [0.036, 0.034, 0.033]);
+    near('cmp[THM]', '2025년 8월 점 y(청주)', cmp.steps.thm.model[7].ya, 38.4, 0.01);
+    near('cmp[THM]', '2025년 8월 점 y(천안)', cmp.steps.thm.model[7].yb, 42.93, 0.01);
+    near('cmp[THM]', '2025년 8월 점 y(중앙값)', cmp.steps.thm.model[7].yMedian, 45.2, 0.01);
+    eq('cmp[THM]', '2025년 8월 점(선 그리는 순서: 중앙값→B→A)', cmp.steps.thm.points[7].dots.map((d) => [d.series, d.cy, d.fill]), [
+      ['median', '45.2', '#8A94A6'], ['b', '42.93', '#D9772B'], ['a', '38.4', '#416CB7']]);
+    eq('cmp[THM]', '2025년 8월 툴팁', cmp.steps.thm.tips[7], { hidden: false, title: '2025년 8월', lines: [['채수일', '2025-08-05'], ['청주(생활) 정수장', '0.036 mg/L'], ['천안 정수장', '0.034 mg/L'], ['39곳 중앙값', '0.033 mg/L']], inside: true });
+    eq('cmp[pH]', 'pH 세로축 5.8~8.5 고정', cmp.steps.ph.scale, { min: 5.8, max: 8.5, ticks: [6.0, 6.5, 7.0, 7.5, 8.0, 8.5] });
+    eq('cmp[pH]', 'pH 눈금 글자', cmp.steps.ph.ticks, ['6.0', '6.5', '7.0', '7.5', '8.0', '8.5']);
+    [['탁도', cmp.steps.b], ['총트리할로메탄', cmp.steps.thm], ['잔류염소', cmp.steps.cl], ['경도', cmp.steps.hard]].forEach((pair) => {
+      const cm = chartModel(facOf('청주(생활)'), compareItemExp(pair[0]), facOf('천안'));
+      const vals = [];
+      cm.months.forEach((m) => [m.a, m.b, m.median].forEach((v) => { if (v !== null) vals.push(v); }));
+      const max = Math.max.apply(null, vals);
+      near('cmp[' + pair[0] + ']', '세로축 최소 0', pair[1].scale.min, 0, 1e-9);
+      near('cmp[' + pair[0] + ']', '세로축 최대 = 보이는 값 최댓값 × 1.25 (' + max + ' × 1.25)', pair[1].scale.max, max * 1.25, 1e-9);
+    });
+
+    // (4) 탁도 버튼으로 되돌리면 그대로 3개 선
+    checkChartStep('cmp[탁도로]', cmp.steps.tabBack, '청주(생활)', '탁도', '천안');
+
+    // (5) "비교 안 함" 클릭 → B 열·주황 선이 함께 사라짐
+    checkCmpCard('cmp[비교안함]', cmp.steps.none, '청주(생활)', null);
+    checkChartStep('cmp[비교안함]', cmp.steps.none, '청주(생활)', '탁도', null);
+    eq('cmp[비교안함]', 'B 열·B 선·B 범례 없음', [
+      cmp.steps.none.thead.indexOf('천안 정수장'), cmp.steps.none.thead.length, cmp.steps.none.paths.filter((p) => p.series === 'b').length,
+      cmp.steps.none.legend, cmp.steps.none.thead], [-1, 4, 0, ['청주(생활) 정수장', '39곳 중앙값'], ['항목', '청주(생활) 정수장', '39곳 중앙값', '먹는물 기준']]);
+    eq('cmp[비교안함]', 'B 값(천안)·점 없음', [cmp.steps.none.rows.some((row) => row.length !== 4), cmp.steps.none.points.some((p) => p.dots.some((d) => d.series === 'b'))], [false, false]);
+
+    // (6) A를 B(천안)와 같은 정수장으로 바꾸면 비교를 "비교 안 함"으로 되돌림
+    eq('cmp[A=B]', 'A=B가 되기 전 B는 천안', cmp.beforeAeqB, '천안');
+    eq('cmp[A=B]', '위쪽 목록에서 천안 선택', [cmp.steps.aeqb.selected, cmp.steps.aeqb.facilityValue, cmp.steps.aeqb.compare], ['천안', '천안 정수장', null]);
+    checkCmpCard('cmp[A=B]', cmp.steps.aeqb, '천안', null);
+    checkChartStep('cmp[A=B]', cmp.steps.aeqb, '천안', '탁도', null);
+    eq('cmp[A=B]', 'B 열·주황 선 사라짐', [cmp.steps.aeqb.thead, cmp.steps.aeqb.paths.filter((p) => p.series === 'b').length, cmp.steps.aeqb.legend], [['항목', '천안 정수장', '39곳 중앙값', '먹는물 기준'], 0, ['천안 정수장', '39곳 중앙값']]);
+    eq('cmp[A=B]', '목록에서 A(천안) 제외(첫 항목 + 38곳)', [cmp.steps.aeqb.opts.length, cmp.steps.aeqb.opts.some((o) => o[0] === '천안'), cmp.steps.aeqb.opts[0]], [39, false, ['', '비교 안 함']]);
+
+    // (7) A 자신·없는 정수장은 B로 거부
+    eq('cmp[거부]', 'A 자신을 B로 선택 거부', cmp.rejectSelf, { ret: false, compare: null });
+    eq('cmp[거부]', '없는 정수장 거부', cmp.rejectMissing, { ret: false, compare: null });
+
+    // (8) A를 수지로 바꾼 뒤 천안을 비교하면 표·차트가 모두 새 값
+    eq('cmp[수지]', 'A 변경 후 비교', [cmp.clickedSuji, cmp.sujiCompareNull, cmp.clickedSujiB], [true, null, true]);
+    checkCmpCard('cmp[수지 vs 천안]', cmp.steps.suji, '수지', '천안');
+    checkChartStep('cmp[수지 vs 천안]', cmp.steps.suji, '수지', '탁도', '천안');
+    eq('cmp[수지]', 'A를 바꾸면 카드·표·차트가 모두 바뀜', [
+      cmp.steps.suji.rows.map((row) => row[1]).join('|') !== cmp.steps.aeqb.rows.map((row) => row[1]).join('|'),
+      cmp.steps.suji.thead[1] !== cmp.steps.aeqb.thead[1],
+      cmp.steps.suji.points.map((p) => p.dots.map((d) => d.cy).join(',')).join('|') !== cmp.steps.aeqb.points.map((p) => p.dots.map((d) => d.cy).join(',')).join('|'),
+      cmp.steps.suji.phLine !== cmp.steps.aeqb.phLine
+    ], [true, true, true, true]);
+
+    // (9) A를 청주(생활)로 바꿔도 B(천안) 유지, A 자신은 거부, 함수로 비교 해제
+    eq('cmp[유지]', 'A를 바꿔도 B 유지', [cmp.clickedBack, cmp.steps.kept.selected, cmp.steps.kept.compare, cmp.steps.kept.thead], [true, '청주(생활)', '천안', ['항목', '청주(생활) 정수장', '천안 정수장', '39곳 중앙값', '먹는물 기준']]);
+    checkCmpCard('cmp[유지]', cmp.steps.kept, '청주(생활)', '천안');
+    checkChartStep('cmp[유지]', cmp.steps.kept, '청주(생활)', '탁도', '천안');
+    eq('cmp[유지]', '비교 중 A 자신은 거부', cmp.selfWhileCompared, { ret: false, compare: '천안' });
+    eq('cmp[유지]', '함수로 비교 해제', [cmp.clearedByFn, cmp.steps.cleared.compare, cmp.steps.cleared.thead.length], [true, null, 4]);
+    checkCmpCard('cmp[해제]', cmp.steps.cleared, '청주(생활)', null);
+    checkChartStep('cmp[해제]', cmp.steps.cleared, '청주(생활)', '탁도', null);
+
+    // (10) 함수 단위 검사: diffText · getMedian · 항목 정의
+    eq('cmp[단위]', 'diffText 15개', cmp.units.diff, [
+      '0.03 높음', '중앙값과 같음', '0.02 낮음', '결과 없음', '결과 없음', '결과 없음',
+      '0.4 높음', '0.009 높음', '0.006 낮음', '중앙값과 같음', '0.01 높음', '1 높음', '1 낮음', '중앙값과 같음', '중앙값과 같음']);
+    eq('cmp[단위]', 'getMedian 12개월 × 5항목 = CSV에서 직접 구한 중앙값', cmp.units.medians, COMPARE_ITEMS.map((it) => ({
+      col: it.col, vals: Array.from({ length: 12 }, (_, k) => medianExp('2025-' + String(k + 1).padStart(2, '0'), it))
+    })));
+    eq('cmp[단위]', 'getMedian 2025-12 값(이름으로도 찾음)', cmp.units.byName, [7.3, 0.02, 0.06]);
+    eq('cmp[단위]', '비교 항목 정의 5개', cmp.units.items, [
+      ['탁도', '탁도', 'NTU', 2, '0.5 NTU 이하'],
+      ['총트리할로메탄', '총트리할로메탄', 'mg/L', 3, '0.1 mg/L 이하'],
+      ['잔류염소', '잔류염소', 'mg/L', 2, '4.0 mg/L 이하'],
+      ['수소이온농도', 'pH', '', 1, '5.8~8.5'],
+      ['경도', '경도', 'mg/L', 0, '300 mg/L 이하']]);
+    log('   비교 상대 선택·해제, A=B 되돌림, 항목 5개 전환, 카드 줄·표·차트(선·점·툴팁·눈금·범례) 대조');
 
     // --- 4) 지도: 실제 마우스 호버·클릭으로 39곳 모두 바꿔 보기 ---
     await cdp.evaluate('window.__report.selectFacility("성남"); window.scrollTo(0, 0); true');
@@ -905,19 +1482,32 @@ function main() {
 
     // --- 7) 합성 자료(빈칸·기준 초과·경계값) ---
     const syn = await cdp.evaluate('(' + pageSynthetic.toString() + ')()');
-    log('7) 합성 자료 상태 검사');
+    log('7) 합성 자료 상태 검사(빈칸 달은 선을 끊고 점을 찍지 않음 · 비교표 "결과 없음")');
+    const synRows = syntheticRowsExp();
+    const synFac = { name: '테스트', cap: '0', loc: '', src: '호소수', rows: synRows };
+    const synV = expectedView(synFac);
+    const synCm = chartModel(synFac, COMPARE_ITEMS[0], null);
+    const monthModel = (cm) => cm.months.map((m) => ({ ym: m.ym, date: m.date, x: m.x, a: m.a, b: m.b, median: m.median, ya: m.ys.a, yb: m.ys.b, yMedian: m.ys.median }));
+    const tipLines = (cm) => cm.tips.map((t) => ({ hidden: false, title: t.title, lines: t.lines.map((l) => l[0] + '=' + l[1]) }));
     // A: 12개월(빈칸 3개월)
     eq('synA', '최근 달(12월) 결론', [syn.A.verdictTitle, syn.A.verdictStatus], ['검사한 4개 항목 모두 기준 이내입니다', 'ok']);
-    eq('synA', '빈칸 월 표시', syn.A.chart.missingIndexes, [0, 6, 7]);
-    eq('synA', '빈칸 월 점(흰 원)', syn.A.chart.missingFill, ['#FFFFFF', '#FFFFFF', '#FFFFFF']);
-    eq('synA', '빈칸 월 y좌표 없음', syn.A.chart.missingY, ['', '', '']);
-    eq('synA', '빈칸 월 기준선 위치', syn.A.chart.missingCy, ['112', '112', '112']);
-    eq('synA', '빈칸 월 점 설명', syn.A.chart.missingAria, [
-      '2025-01 채수일 자료 없음, 탁도 자료 없음, 자료 없음',
-      '2025-07 채수일 2025-07-05, 탁도 자료 없음, 자료 없음',
-      '2025-08 채수일 2025-08-05, 탁도 자료 없음, 자료 없음']);
-    eq('synA', '끊긴 선 구간 수', [syn.A.chart.linePaths, syn.A.chart.areaPaths], [2, 2]);
-    eq('synA', '빈칸 달 툴팁', syn.A.chart.tip7, { hidden: false, title: '2025년 7월', lines: ['채수일=2025-07-05', '탁도=자료 없음'] });
+    eq('synA', '차트 data 속성', syn.A.chartAttrs, ['테스트', '탁도', '']);
+    eq('synA', '빈칸 월(1·7·8월) A 값 없음', synCm.months.map((m, i) => (m.a === null ? i : -1)).filter((i) => i >= 0), [0, 6, 7]);
+    eq('synA', '차트 점 12개(빈칸 달은 A 점 없이 중앙값 점만)', syn.A.chart.points, synCm.points);
+    eq('synA', '빈칸 달 점 구성(0으로 그리지 않음)', [0, 6, 7].map((i) => syn.A.chart.points[i].dots.map((d) => d.series)), [['median'], ['median'], ['median']]);
+    eq('synA', '빈칸 달 설명문', syn.A.chart.points[6].aria, '2025년 7월, 테스트 정수장 탁도 결과 없음, 39곳 중앙값 탁도 ' + valueTextExp(synCm.months[6].median, COMPARE_ITEMS[0]));
+    eq('synA', '모든 점 흰 테두리·반지름 3', syn.A.chart.points.every((p) => p.dots.length >= 1 && p.dots.every((d) => d.stroke === '#FFFFFF' && d.r === '3')), true);
+    eq('synA', '선 끊김: 중앙값 1줄 + A 2줄(2~6월·9~12월 구간)', [syn.A.chart.paths.length, syn.A.chart.areas.length, synCm.segments.a.drawn, synCm.segments.median.drawn, synCm.segments.a.runs], [3, 2, 2, 1, [5, 4]]);
+    eq('synA', '차트 선(색·굵기·점선)', syn.A.chart.paths, expectChartPaths(synCm));
+    eq('synA', '채운 영역(A 구간 2개)', syn.A.chart.areas, expectChartAreas(synCm));
+    eq('synA', '차트 눈금(0~보이는 값 최댓값×1.25)', syn.A.chart.ticks, synCm.ticks);
+    eq('synA', '차트 점별 값·y좌표(빈칸 달 A는 null)', syn.A.chart.model, monthModel(synCm));
+    eq('synA', '툴팁 12개(빈칸 달은 결과 없음)', syn.A.chart.tips, tipLines(synCm));
+    eq('synA', '빈칸 달 툴팁(7월)', syn.A.chart.tips[6], { hidden: false, title: '2025년 7월', lines: ['채수일=2025-07-05', '테스트 정수장=결과 없음', '39곳 중앙값=' + valueTextExp(synCm.months[6].median, COMPARE_ITEMS[0])] });
+    eq('synA', '차트 아래 문구(1~12월)', syn.A.chartDesc, synCm.desc);
+    eq('synA', '범례(A + 39곳 중앙값)', syn.A.legend, ['테스트 정수장', '39곳 중앙값']);
+    eq('synA', '카드 아래 비교 줄', [syn.A.phCompare, syn.A.turbCompare, syn.A.clCompare], [synV.phLine, synV.turbLine, synV.clLine]);
+    eq('synA', '비교 카드(B 없음, THM 빈칸 → 결과 없음)', [syn.A.compareHead, syn.A.compareRows, syn.A.compareValue], [['항목', '테스트 정수장', '39곳 중앙값', '먹는물 기준'], tableRowsExp(synFac, null), '비교 안 함']);
     eq('synA', '차트 설명(1~12월)', syn.A.otherDesc, '2025년 12월 검사');
     // B: 빈칸 투성이 + 소재지 없음
     eq('synB', '채수일', syn.B.date, MISSING);
@@ -955,6 +1545,22 @@ function main() {
     // G: 대장균 불검출 + 빈칸
     eq('synG', '대장균 자료 없음', [syn.G.coliValue, syn.G.coliBadge, syn.G.coliStatus], [MISSING, MISSING, 'missing']);
     eq('synG', '결론(4개 중 3개, missing)', [syn.G.verdictTitle, syn.G.verdictStatus], ['4개 항목 중 3개가 기준 이내입니다', 'missing']);
+    // H: 비교 상대(천안 정수장)와 나란히 + 합성 자료에는 총트리할로메탄 값이 없음
+    const synCmH = chartModel(synFac, COMPARE_ITEMS[0], facOf('천안'));
+    eq('synH', 'B(천안) 열 포함 머리글', syn.H.compareHead, ['항목', '테스트 정수장', '천안 정수장', '39곳 중앙값', '먹는물 기준']);
+    eq('synH', '표 값 5행(천안 12월 값과 39곳 중앙값)', syn.H.compareRows, tableRowsExp(synFac, facOf('천안')));
+    eq('synH', '총트리할로메탄 행: A 결과 없음 / 천안 / 중앙값', syn.H.compareRows[1], ['총트리할로메탄', '결과 없음', '0.014 mg/L', '0.020 mg/L', '0.1 mg/L 이하']);
+    eq('synH', '카드 아래 비교 줄', [syn.H.phCompare, syn.H.turbCompare, syn.H.clCompare], [synV.phLine, synV.turbLine, synV.clLine]);
+    eq('synH', '차트(탁도, 천안 비교) 점 12개', syn.H.chart.points, synCmH.points);
+    eq('synH', '차트 선·영역', [syn.H.chart.paths, syn.H.chart.areas], [expectChartPaths(synCmH), expectChartAreas(synCmH)]);
+    eq('synH', '차트 범례 3개', syn.H.legend, ['테스트 정수장', '천안 정수장', '39곳 중앙값']);
+    eq('synH', '툴팁: 빈칸 달 A는 결과 없음, B·중앙값은 값', syn.H.chart.tips[6], tipLines(synCmH)[6]);
+    // I: 1개월만(값 대부분 빈칸) + 비교
+    const synOne = { name: '테스트', cap: '0', loc: '', src: '호소수', rows: [synRows[0]] };
+    eq('synI', '표 값(1월: A 대부분 결과 없음)', syn.I.compareRows, tableRowsExp(synOne, facOf('천안')));
+    eq('synI', '카드 아래 비교 줄(값 없으면 "· 결과 없음")', [syn.I.phCompare, syn.I.turbCompare], [
+      compareLineExp(null, medianExp('2025-01', compareItemExp('수소이온농도')), 1), compareLineExp(null, medianExp('2025-01', compareItemExp('탁도')), 2)]);
+    eq('synI', '잔류염소 줄은 값 있음', syn.I.clCompare, compareLineExp('0.50', medianExp('2025-01', compareItemExp('잔류염소')), 2));
 
     // --- 8) 작은 창(960×600): 폭에 맞춰 0.75배, 세로는 스크롤 ---
     await cdp.send('Emulation.setDeviceMetricsOverride', { width: 960, height: 600, deviceScaleFactor: 1, mobile: false });
@@ -964,9 +1570,9 @@ function main() {
     log('8) 작은 창 ' + small.inner.join('×') + ' → stage ' + small.stageTransform + ', viewport ' + small.viewportRect.join(', ') + ', 문서 ' + small.scroll.join('×'));
     eq('small', 'clientWidth 960', small.cw, 960);
     eq('small', 'stage 배율 0.75', small.stageTransform, 'scale(0.75)');
-    checkRect('small', 'viewport(0.75배)', small.viewportRect, [0, 0, 960, 1305 * 0.75], 1);
+    checkRect('small', 'viewport(0.75배)', small.viewportRect, [0, 0, 960, 1690 * 0.75], 1);
     eq('small', '가로 스크롤 없음', small.scroll[0], 960);
-    eq('small', '세로는 스크롤(문서 높이 = 0.75 × 무대)', Math.round(small.scroll[1]), Math.round(1305 * 0.75));
+    eq('small', '세로는 스크롤(문서 높이 = 0.75 × 무대)', Math.round(small.scroll[1]), Math.round(1690 * 0.75));
     eq('small', '목록 열림', small.opened, true);
     eq('small', '목록이 창 안에 있음', small.inWindow, true);
     eq('small', 'End → 마지막 항목', small.activeEnd, '운문 정수장');
@@ -989,6 +1595,21 @@ function main() {
     eq('small', '작은 창 지도: 그 자리에 부안 점', sHit, '부안');
     eq('small', '작은 창 지도 툴팁', [sTip.hidden, sTip.name, sTip.title, sTip.lines, sTip.inside], [false, '부안', vBuan.tip.title, vBuan.tip.lines, true]);
     eq('small', '작은 창 지도 클릭 → 부안 선택', [stS.selected, stS.value, stS.date, stS.sel], ['부안', '부안 정수장', vBuan.date, ['main:부안']]);
+
+    // --- 8b) 768px 이하: 비교표만 가로 스크롤(무대는 1280 폭 그대로 축소) ---
+    await cdp.send('Emulation.setDeviceMetricsOverride', { width: 720, height: 900, deviceScaleFactor: 1, mobile: false });
+    await cdp.evaluate('window.scrollTo(0, 0); window.dispatchEvent(new Event("resize")); true');
+    await sleep(200);
+    const narrow = await cdp.evaluate('(' + pageNarrow.toString() + ')()');
+    log('8b) 768px 이하(창 ' + narrow.inner.join('×') + '): 비교표 상자 overflow-x ' + narrow.overflowX + ', 보이는 폭 ' + narrow.wrapClient + ' / 내용 ' + narrow.wrapScroll + ' (표 ' + narrow.tableW + '), scrollLeft ' + narrow.before + ' → ' + narrow.after);
+    eq('narrow', '창 폭 720(768 이하)', [narrow.inner[0], narrow.cw], [720, 720]);
+    eq('narrow', 'stage 배율 0.5625(1280 기준 축소)', narrow.stageTransform, 'scale(0.5625)');
+    eq('narrow', '비교표 상자 가로 스크롤 가능', narrow.overflowX, 'auto');
+    eq('narrow', '비교표 상자: 보이는 폭 < 내용 폭', [narrow.wrapClient, narrow.wrapScroll, narrow.wrapScroll > narrow.wrapClient], [1170, 1240, true]);
+    eq('narrow', '비교표 최소 폭 1240', narrow.tableW, 1240);
+    eq('narrow', '가로로 실제 스크롤됨(scrollLeft)', [narrow.before, narrow.after], [0, 40]);
+    eq('narrow', '문서 전체는 가로 스크롤 없음', narrow.scroll[0], 720);
+    eq('narrow', '문서 높이 = 0.5625 × 1690', Math.round(narrow.scroll[1]), Math.round(1690 * 0.5625));
 
     // --- 9) 네트워크·콘솔 ---
     const external = requests.filter((u) => !u.startsWith('file:///') && !u.startsWith('data:') && u !== 'about:blank');
