@@ -68,6 +68,9 @@ h2{font-size:19px;margin:0 0 4px;color:var(--navy);letter-spacing:-.2px}
 .listhead{padding:14px 16px 10px;border-bottom:1px solid var(--line);display:flex;align-items:baseline;justify-content:space-between}
 .listhead b{font-size:15px;color:var(--navy)}
 .listhead span{font-size:12.5px;color:var(--gray);font-weight:700}
+.gridsel{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 12px;border-bottom:1px solid var(--line);background:var(--sky);font-size:12px;font-weight:700;color:var(--ocean)}
+.gridsel button{border:1px solid #A9D2F0;background:#fff;border-radius:8px;padding:1px 8px;font-size:11.5px;font-weight:700;cursor:pointer;color:var(--ocean);flex:none}
+.gridsel button:hover{background:#F0F9FF}
 .list{flex:1;overflow-y:auto;padding:10px 12px 6px}
 .card{border:1px solid var(--line);border-radius:12px;padding:11px 12px 10px;margin-bottom:9px;cursor:pointer;background:#fff;transition:border-color .12s,box-shadow .12s}
 .card:hover{border-color:#A9D2F0;box-shadow:0 2px 10px rgba(8,126,203,.08)}
@@ -110,6 +113,7 @@ h2{font-size:19px;margin:0 0 4px;color:var(--navy);letter-spacing:-.2px}
 .mk circle.halo{fill:rgba(11,37,69,.14);stroke:none}
 .cl circle{fill:rgba(8,126,203,.92);stroke:#fff;stroke-width:2;vector-effect:non-scaling-stroke}
 .cl text{fill:#fff;font-weight:800;text-anchor:middle;pointer-events:none}
+.cl.on circle{fill:#0B2545;stroke:#FBBF24;stroke-width:3}
 .maplabel{fill:#4B6A88;font-weight:700;pointer-events:none}
 .maplegend{position:absolute;right:12px;top:98px;background:rgba(255,255,255,.94);border:1px solid var(--line);border-radius:12px;padding:8px 11px;font-size:11px;line-height:1.5;color:var(--gray);box-shadow:var(--sh);width:250px}
 @media (max-width:1180px){.maplegend{width:215px;font-size:10.5px}}
@@ -497,6 +501,7 @@ footer .inner{max-width:1920px;margin:0 auto;display:flex;gap:14px;flex-wrap:wra
   <div class="grid" id="grid">
     <aside class="pane listpane">
       <div class="listhead"><b>단지 목록</b><span id="listCount">-</span></div>
+      <div class="gridsel hidden" id="gridSel"><span id="gridSelTxt"></span><button id="gridSelClear" title="지도에서 고른 구역 필터 해제">해제 ✕</button></div>
       <div class="list" id="list"></div>
       <div class="pager" id="pager"></div>
     </aside>
@@ -700,6 +705,7 @@ var store = {
 };
 var state = {
   q:"", sido:"", sgg:"", age:"", sale:"", favOnly:false, page:1, sel:null, layer:"count",
+  cluster: null, clusterKey: null,
   cmp: store.get("wlc3_cmp", []), favs: store.get("wlc3_fav", [])
 };
 state.cmp = state.cmp.filter(function(c){ return APT.some(function(a){ return a[0]===c; }); });
@@ -731,9 +737,12 @@ function matchAge(a){
   var p = state.age.split("-");
   return ag >= +p[0] && ag <= +p[1];
 }
-function filtered(){
+function clearClusterFilter(){ state.cluster = null; state.clusterKey = null; }
+function filtered(ignoreCluster){
   var q = state.q.trim().toLowerCase();
+  var cl = (!ignoreCluster && state.cluster) ? state.cluster : null;
   return APT.filter(function(a){
+    if(cl && !cl[a[I.CODE]]) return false;
     if(state.favOnly && state.favs.indexOf(a[I.CODE]) < 0) return false;
     if(state.sido && a[I.SIDO] !== state.sido) return false;
     if(state.sgg && a[I.SGG] !== state.sgg) return false;
@@ -779,15 +788,16 @@ function fillSgg(sel, sido){
 fillSido($("#fSido")); fillSido($("#rSido")); fillSido($("#pSido"));
 saleList.forEach(function(s){ var o=document.createElement("option"); o.value=s; o.textContent=s; $("#fSale").appendChild(o); });
 $("#fSupply").title = "K-apt 공개 자료에는 급수방식이 없습니다. 국토교통부 공동주택 기본정보(인증키 필요)로 보완 예정";
-$("#fSido").onchange = function(){ state.sido = this.value; state.sgg = ""; fillSgg($("#fSgg"), state.sido); state.page = 1; renderList(); refreshMap(); };
-$("#fSgg").onchange = function(){ state.sgg = this.value; state.page = 1; renderList(); refreshMap(); };
-$("#fAge").onchange = function(){ state.age = this.value; state.page = 1; renderList(); refreshMap(); };
-$("#fSale").onchange = function(){ state.sale = this.value; state.page = 1; renderList(); refreshMap(); };
-$("#btnReset").onclick = function(){ state.q=""; state.sido=""; state.sgg=""; state.age=""; state.sale=""; state.favOnly=false; state.page=1;
+$("#fSido").onchange = function(){ clearClusterFilter(); state.sido = this.value; state.sgg = ""; fillSgg($("#fSgg"), state.sido); state.page = 1; renderList(); refreshMap(); };
+$("#fSgg").onchange = function(){ clearClusterFilter(); state.sgg = this.value; state.page = 1; renderList(); refreshMap(); };
+$("#fAge").onchange = function(){ clearClusterFilter(); state.age = this.value; state.page = 1; renderList(); refreshMap(); };
+$("#fSale").onchange = function(){ clearClusterFilter(); state.sale = this.value; state.page = 1; renderList(); refreshMap(); };
+$("#btnReset").onclick = function(){ clearClusterFilter(); state.q=""; state.sido=""; state.sgg=""; state.age=""; state.sale=""; state.favOnly=false; state.page=1;
   $("#q").value=""; $("#fSido").value=""; $("#fSgg").innerHTML='<option value="">전체</option>'; $("#fAge").value=""; $("#fSale").value=""; $("#btnFav").classList.remove("on"); renderList(); refreshMap(); };
 var qTimer;
-$("#q").oninput = function(){ var v=this.value; clearTimeout(qTimer); qTimer=setTimeout(function(){ state.q=v; state.page=1; renderList(); refreshMap(); }, 180); };
-$("#btnFav").onclick = function(){ state.favOnly = !state.favOnly; this.classList.toggle("on", state.favOnly); state.page=1; renderList(); refreshMap(); };
+$("#q").oninput = function(){ var v=this.value; clearTimeout(qTimer); qTimer=setTimeout(function(){ clearClusterFilter(); state.q=v; state.page=1; renderList(); refreshMap(); }, 180); };
+$("#btnFav").onclick = function(){ clearClusterFilter(); state.favOnly = !state.favOnly; this.classList.toggle("on", state.favOnly); state.page=1; renderList(); refreshMap(); };
+$("#gridSelClear").onclick = function(){ clearClusterFilter(); state.page = 1; renderList(); drawMarkers(); };
 $("#btnCmp").onclick = function(){ gotoPage("compare"); };
 
 /* ---------- 목록 ---------- */
@@ -800,6 +810,11 @@ function renderList(){
   var start = (state.page - 1) * PAGE_SIZE;
   var pageItems = items.slice(start, start + PAGE_SIZE);
   $("#listCount").textContent = fmt(total) + "개 단지";
+  var gs = $("#gridSel");
+  if(state.cluster){
+    gs.classList.remove("hidden");
+    $("#gridSelTxt").textContent = "지도에서 고른 구역 · " + fmt(Object.keys(state.cluster).length) + "개 단지";
+  } else gs.classList.add("hidden");
   var el = $("#list");
   if(!total){ el.innerHTML = '<div class="empty">조건에 맞는 단지가 없습니다.<br>검색어나 필터를 바꿔보세요.</div>'; $("#pager").innerHTML = ""; return; }
   var h = "";
@@ -944,7 +959,7 @@ function applyLayer(){
   var lg = '<b style="color:var(--navy)">' + esc(norm) + '</b> <span style="color:#94A3B8">'
     + (layer === "wq" ? '(시도 단위 · 해당 시도 정수장 평균, 단지 공급 정수장 아님 · 회색=정수장 자료 없음)' : '(시군구 채색)') + '</span>';
   lg += '<div class="legend-scale">' + RAMP.map(function(c){return '<i style="background:' + c + '"></i>';}).join("") + '<span style="margin-left:4px">낮음 → 높음</span></div>';
-  lg += '<div style="margin-top:4px">● 점 = 개별 단지(확대 시) · 숫자 원 = 묶음(클릭하면 확대) · 출처: K-apt · 시군구 경계: 공개 행정구역 경계(2026년 신설 시군구 코드는 경계 미반영)</div>';
+  lg += '<div style="margin-top:4px">● 점 = 개별 단지(확대 시) · 숫자 원 = 묶음(클릭하면 그 구역 단지만 목록에 표시, 다시 클릭하면 해제) · 출처: K-apt · 시군구 경계: 공개 행정구역 경계(2026년 신설 시군구 코드는 경계 미반영)</div>';
   $("#legend").innerHTML = lg;
 }
 
@@ -960,22 +975,20 @@ function applyView(){
   } else gLabels.innerHTML = "";
 }
 function zoomAt(factor, cx, cy){
+  // cx, cy: 지도(변환 전) 좌표 — 이 점이 화면의 같은 자리에 남도록 확대/축소
   var s0 = view.s, s1 = Math.max(1, Math.min(60, s0 * factor));
   var k = s1 / s0;
-  view.tx = cx - (cx - view.tx) * k;
-  view.ty = cy - (cy - view.ty) * k;
+  view.tx = view.tx + cx * s0 * (1 - k);
+  view.ty = view.ty + cy * s0 * (1 - k);
   view.s = s1;
   clampView();
   applyView();
 }
 function clampView(){
-  // 지도 영역 밖으로 과도하게 나가지 않도록 제한
-  var w = VW / view.s, h = VH / view.s;
-  var minTx = VW - (VW / view.s) * view.s + (VW - w * view.s) ; // 단순화: tx 범위 제한
-  var maxTx = 0, maxTy = 0;
-  var minX = VW - VW / view.s, minY = VH - VH / view.s;
-  if(view.tx > maxTx) view.tx = maxTx;
-  if(view.ty > maxTy) view.ty = maxTy;
+  // 지도 영역 밖으로 과도하게 나가지 않도록 제한: tx는 VW*(1-s) ~ 0, ty는 VH*(1-s) ~ 0 범위
+  var minX = VW * (1 - view.s), minY = VH * (1 - view.s);
+  if(view.tx > 0) view.tx = 0;
+  if(view.ty > 0) view.ty = 0;
   if(view.tx < minX) view.tx = minX;
   if(view.ty < minY) view.ty = minY;
 }
@@ -1018,6 +1031,7 @@ function centerView(){ return [(VW/2 - view.tx) / view.s, (VH/2 - view.ty) / vie
 function refreshMap(){ if(state.layer === "count") applyLayer(); drawMarkers(); }
 
 var drawPending = false;
+var clusterCodes = {};
 function drawMarkers(){
   if(!MAP) return;
   if(drawPending) return;
@@ -1031,7 +1045,9 @@ function _drawMarkers(){
   var pad = 1.25;
   var x0 = (0 - view.tx) / s - (VW / s) * 0.1, x1 = (VW - view.tx) / s + (VW / s) * 0.1;
   var y0 = (0 - view.ty) / s - (VH / s) * 0.1, y1 = (VH - view.ty) / s + (VH / s) * 0.1;
-  var items = filtered();
+  // 지도 마커는 목록의 '구역 선택' 필터와 무관하게 기본 조건만 적용해 그린다(지도가 그대로 유지되도록)
+  var items = filtered(true);
+  clusterCodes = {};
   var inView = [];
   for(var i=0;i<items.length;i++){
     var a = items[i]; var lat = a[I.LAT], lon = a[I.LON];
@@ -1052,8 +1068,8 @@ function _drawMarkers(){
       var cxI = Math.floor(it.x / cell), cyI = Math.floor(it.y / cell);
       var key = cxI + "_" + cyI;
       var c = cells.get(key);
-      if(!c){ c = {n:0, gx:cxI, gy:cyI, one:null, sx:0, sy:0}; cells.set(key, c); }
-      c.n++; c.sx += it.x; c.sy += it.y; c.one = it.a;
+      if(!c){ c = {n:0, gx:cxI, gy:cyI, one:null, sx:0, sy:0, codes:[]}; cells.set(key, c); }
+      c.n++; c.sx += it.x; c.sy += it.y; c.one = it.a; c.codes.push(it.a[I.CODE]);
     }
     var keys = Array.from(cells.keys());
     for(var k=0;k<keys.length;k++){
@@ -1070,7 +1086,8 @@ function _drawMarkers(){
         var rad = Math.min(maxR, (5 + Math.log(cc.n + 1) * 2.6) * svgPerPx / s);
         rad = Math.max(rad, Math.min(maxR, 8 * svgPerPx / s));
         var fs = Math.min(rad * 0.9, 12 * svgPerPx / s);
-        h += '<g class="cl mk-cluster" data-cx="' + cx + '" data-cy="' + cy + '"><circle cx="' + cx + '" cy="' + cy + '" r="' + rad + '"/>'
+        clusterCodes[keys[k]] = cc.codes;
+        h += '<g class="cl mk-cluster' + (state.clusterKey === keys[k] ? ' on' : '') + '" data-key="' + keys[k] + '" data-cx="' + cx + '" data-cy="' + cy + '"><circle cx="' + cx + '" cy="' + cy + '" r="' + rad + '"/>'
           + '<text x="' + cx + '" y="' + (cy + fs * 0.36) + '" font-size="' + fs + '">' + (cc.n > 999 ? (Math.round(cc.n/100)/10) + "k" : cc.n) + '</text></g>';
       }
     }
@@ -1093,8 +1110,21 @@ function viewBoxUnitsPerPixel(){
 mapEl.addEventListener("click", function(e){
   var cl = e.target.closest(".mk-cluster");
   if(cl){
-    var cx = +cl.getAttribute("data-cx"), cy = +cl.getAttribute("data-cy");
-    zoomAt(3.2, cx, cy);
+    // 숫자(묶음) 클릭: 지도는 그대로 두고, 왼쪽 목록만 이 묶음에 속한 단지로 거른다
+    var key = cl.getAttribute("data-key");
+    if(state.clusterKey === key){
+      clearClusterFilter();
+      toast("지도 선택을 해제했습니다");
+    } else {
+      var codes = clusterCodes[key] || [];
+      var cmap = {};
+      codes.forEach(function(c){ cmap[c] = 1; });
+      state.clusterKey = key;
+      state.cluster = cmap;
+      toast("지도에서 고른 구역의 단지 " + fmt(codes.length) + "개만 표시합니다");
+    }
+    state.page = 1;
+    renderList(); drawMarkers();
     return;
   }
   var mk = e.target.closest(".mk");
