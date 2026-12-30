@@ -337,11 +337,42 @@ footer .inner{max-width:1920px;margin:0 auto;display:flex;gap:14px;flex-wrap:wra
 .s3shres{margin:6px 0}
 .s3shres > div{display:flex;justify-content:space-between;gap:8px;align-items:center;font-size:12px;padding:4px 0;border-bottom:1px dashed #EDF1F6}
 .s3shres b{font-weight:800;color:var(--navy)}
+/* 수압 추론 도식 (2D) */
+.s3d2card{min-width:0;align-self:start}
+.s3d2{display:grid;grid-template-columns:minmax(0,1.25fr) 22px minmax(0,1.15fr) 22px minmax(0,1fr) 22px minmax(0,0.95fr);gap:4px;align-items:stretch;margin-top:6px}
+.s3d2col{min-width:0;display:flex;flex-direction:column;gap:6px}
+.s3d2h{font-size:12px;font-weight:800;color:var(--navy);background:#F1F5F9;border-radius:8px;padding:5px 8px;text-align:center}
+.s3d2arrow{display:flex;align-items:center;justify-content:center;color:#94A3B8;font-size:20px;font-weight:800}
+.s3d2box{flex:1;border:1px solid var(--line);border-radius:10px;padding:8px 9px;font-size:12px;background:#FBFDFF;line-height:1.5}
+.s3d2ul{margin:0;padding-left:15px;line-height:1.5}
+.s3d2rules{display:flex;flex-direction:column;gap:5px}
+.s3d2r{text-align:left;border:1px solid var(--line);border-left:4px solid #CBD5E1;border-radius:9px;background:#fff;padding:6px 8px;cursor:pointer;font-family:inherit;display:block;width:100%}
+.s3d2r .t{display:flex;gap:6px;align-items:center;font-size:12px;color:var(--navy)}
+.s3d2r .t .c{font-size:10.5px;color:var(--gray);font-weight:700}
+.s3d2r .t .st{margin-left:auto;font-size:10.5px;font-weight:800;border-radius:999px;padding:1px 6px;background:#F1F5F9;color:#475569;white-space:nowrap}
+.s3d2r .n{font-size:11.5px;color:#334155;margin:2px 0;line-height:1.35}
+.s3d2r .m{display:flex;gap:3px;align-items:center;flex-wrap:wrap}
+.s3d2r .m .c{font-size:10.5px;color:var(--gray);font-weight:700;margin-left:3px}
+.s3d2r.match{border-left-color:#F97316;background:#FFFBF5}
+.s3d2r.match .t .st{background:#FFEDD5;color:#9A3412}
+.s3d2r.pending .t .st{background:#F1F5F9;color:#475569}
+.s3d2r.no{opacity:.6}
+.s3d2r.sel{box-shadow:0 0 0 2px #FBBF24}
+.cd{display:inline-flex;align-items:center;justify-content:center;width:17px;height:17px;border-radius:5px;font-size:11px;font-style:normal;font-weight:800}
+.cd.yes{background:#DCFCE7;color:#166534}
+.cd.no{background:#FEE2E2;color:#B42318}
+.cd.unk{background:#F1F5F9;color:#64748B}
+.s3d2cause{border:1px solid #FDBA74;background:#FFEDD5;border-radius:8px;padding:6px 8px;margin-bottom:6px;color:#9A3412;line-height:1.45}
+.s3d2v{font-weight:800;font-size:13px;color:var(--navy)}
+.s3d2v.inf{border-color:#FDBA74;background:#FFFBF5;color:#9A3412}
+.s3d2v.sim{color:#334155}
 @media (max-width:1200px){
   .s3grid{grid-template-columns:1fr}
   .s3cw{height:520px;min-height:520px}
   .s3side{max-height:none}
   .s3ai8{grid-template-columns:1fr}
+  .s3d2{grid-template-columns:1fr}
+  .s3d2arrow{transform:rotate(90deg);margin:-3px 0}
 }
 @media (max-width:1500px){
   .grid{grid-template-columns:26% minmax(0,1fr)}
@@ -1064,7 +1095,7 @@ function renderDetail(code){
     + '<div class="s">' + esc(a[I.SIDO] + " " + a[I.SGG] + " " + a[I.EMD]) + ' · K-apt ' + esc(code) + '</div>'
     + '<div class="acts"><button class="btn sm ' + (inc ? "on" : "") + '" id="dCmp">' + (inc ? "비교함 ✓ (빼기)" : "비교함 담기") + '</button>'
     + '<button class="btn sm ' + (fav ? "on" : "") + '" id="dFav">' + (fav ? "♥ 관심단지" : "♡ 관심단지") + '</button>'
-    + '<button class="btn sm primary" id="d3d" title="이 단지의 3D 급수구조·수압 추론 보기">3D 추론 보기</button></div></div>';
+    + '<button class="btn sm primary" id="d3d" title="이 단지의 3D 물줄기(물 나오는 모습)와 수압 추론 보기">3D 물줄기 보기</button></div></div>';
 
   // 1 기본정보
   h += '<div class="dsec"><h4>1. 단지 기본정보 <span class="tag real">K-apt</span></h4><div class="dgrid">'

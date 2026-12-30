@@ -404,6 +404,15 @@
     // 공급관
     var sup = new T.Mesh(new T.BoxGeometry(3.4, 0.09, 0.09), pipeMat); sup.position.set(rx - 1.75, 0.3, 0); g.add(sup);
 
+    // 층별 물줄기 세기(상대) = √(H층 / H1층) · 수도기구 특성 q∝√H의 상대 지표(가상 시각화, L/min 아님)
+    var tx = rx + 1.22, h1 = hyd.floors[0] ? hyd.floors[0].H : 0, jetInfo = [];
+    for (i = 1; i <= N; i++) {
+      var hh = hyd.floors[i - 1].H;
+      var rr = (h1 > 1e-6 && hh > 0) ? Math.sqrt(Math.max(0, hh) / h1) : 0;
+      jetInfo.push({ r: Math.max(0, Math.min(1, rr)), ty: i - 0.45, bottom: (i - 1) + 0.035, tx: tx });
+    }
+    refs.jetInfo = jetInfo; refs.jets = [];
+
     // 펌프 / 옥상 물탱크
     if (mode === "booster" || mode === "elevated") {
       var pf = pumpFactor(m.pumpState);
@@ -437,6 +446,12 @@
     // 라벨
     if (titleText) { var tl = labelSprite(titleText, { fs: 44, bg: "rgba(180,83,9,0.92)", scale: 0.0105 }); tl.position.set(0, N + 3.0, 0); g.add(tl); }
     var flLabel = labelSprite((isMain ? "선택 " : "") + m.floor + "층", { fs: 36, bg: "rgba(180,83,9,0.92)", scale: 0.011 }); flLabel.position.set(W / 2 + 1.15, m.floor - 0.35, 0); g.add(flLabel);
+    if (isMain) {
+      var wj = jetInfo[m.floor - 1];
+      var jtxt = (wj && wj.r > 0) ? ("물줄기 세기(상대) " + Math.round(wj.r * 100) + "%\n√(H" + m.floor + "층 / H1층) · 가상 시각화") : "물줄기 없음\n(가상 계산상 공급 불가)";
+      var jl = labelSprite(jtxt, { fs: 27, scale: 0.0092, bg: (wj && wj.r > 0) ? "rgba(8,47,73,0.92)" : "rgba(71,85,105,0.92)", border: (wj && wj.r > 0) ? "#38bdf8" : "#94a3b8" });
+      jl.position.set(W / 2 + 1.7, m.floor - 1.1, 0); g.add(jl);
+    }
     var topLabel = labelSprite("최고 " + N + "층\n(가상 설정)", { fs: 32, scale: 0.0105 }); topLabel.position.set(W / 2 + 1.35, N + 0.45, 0); g.add(topLabel);
     var modeLbl = labelSprite("급수방식: " + modeText(m), { fs: 34, scale: 0.011, bg: "rgba(76,29,149,0.92)" }); modeLbl.position.set(0, -0.95, 0); g.add(modeLbl);
     if (mode === "booster" || mode === "elevated") {
@@ -446,32 +461,93 @@
     if (mode === "elevated") { var tkl = labelSprite("옥상 물탱크(가상)", { fs: 32, scale: 0.0105, bg: "rgba(76,29,149,0.92)" }); tkl.position.set(0, N + 2.15, 0); g.add(tkl); }
     var sl = labelSprite("공급관(가상)", { fs: 30, scale: 0.0105 }); sl.position.set(rx - 2.7, 1.05, 0); g.add(sl);
 
-    // 물 흐름 파티클
+    // 물 흐름 파티클(입상관) + 층별 수도꼭지 물줄기
     if (isMain && m.flow) {
       var fl = pointsCloud(130, 0x7dd3fc, 0.15); fl.top = topY; fl.down = (mode === "elevated");
       for (var pi = 0; pi < fl.count; pi++) { fl.arr[pi * 3] = rx + (Math.random() - 0.5) * 0.1; fl.arr[pi * 3 + 2] = (Math.random() - 0.5) * 0.1; }
       g.add(fl.pts); refs.flow = fl;
-      var sp = pointsCloud(46, 0x7dd3fc, 0.13); sp.tx = rx + 1.22; sp.ty = m.floor - 0.5;
-      for (var si = 0; si < sp.count; si++) { sp.arr[si * 3] = sp.tx + (Math.random() - 0.5) * 0.08; sp.arr[si * 3 + 2] = (Math.random() - 0.5) * 0.08; }
-      g.add(sp.pts); refs.spray = sp;
+
+      // 층별 수도꼭지 물줄기(굵기·진하기 = 상대 세기)
+      var jetGeo = new T.CylinderGeometry(1, 1, 1, 10, 1, true);
+      var splashGeo = new T.CircleGeometry(1, 16);
+      for (i = 1; i <= N; i++) {
+        var ji = jetInfo[i - 1], jlen = ji.ty - 0.075 - ji.bottom;
+        if (ji.r <= 0 || jlen <= 0) { refs.jets.push(null); continue; }
+        var jm = new T.Mesh(jetGeo, new T.MeshBasicMaterial({ color: 0x7dd3fc, transparent: true, opacity: 0.28 + 0.62 * ji.r, depthWrite: false }));
+        var jrad = 0.022 + 0.07 * ji.r;
+        jm.scale.set(jrad, jlen, jrad);
+        jm.position.set(ji.tx, ji.ty - 0.075 - jlen / 2, 0);
+        jm.renderOrder = 4; g.add(jm); refs.jets.push(jm);
+        // 바닥에 떨어지는 물 자국
+        var spl = new T.Mesh(splashGeo, new T.MeshBasicMaterial({ color: 0xbae6fd, transparent: true, opacity: 0.35 + 0.3 * ji.r, depthWrite: false, side: T.DoubleSide }));
+        spl.rotation.x = -Math.PI / 2;
+        var srad = 0.08 + 0.16 * ji.r;
+        spl.scale.set(srad, srad, 1);
+        spl.position.set(ji.tx, ji.bottom + 0.006, 0);
+        g.add(spl);
+      }
+      // 층별 물방울(세기에 비례해 빠르게 떨어짐)
+      var dp = pointsCloud(Math.max(90, N * 14), 0x7dd3fc, 0.14);
+      dp.fl = new Int16Array(dp.count); dp.jx = new Float32Array(dp.count); dp.jz = new Float32Array(dp.count);
+      for (var di = 0; di < dp.count; di++) { dp.fl[di] = (di % N) + 1; dp.jx[di] = Math.random() * 2 - 1; dp.jz[di] = Math.random() * 2 - 1; }
+      g.add(dp.pts); refs.drops = dp;
+      // 선택 층 물받이 컵 + 강조 물줄기
+      var sf = jetInfo[m.floor - 1];
+      if (sf && sf.r > 0) {
+        var cup = new T.Mesh(new T.CylinderGeometry(0.2, 0.17, 0.3, 18, 1, true), new T.MeshLambertMaterial({ color: 0x93c5fd, transparent: true, opacity: 0.4, side: T.DoubleSide }));
+        cup.position.set(tx, sf.bottom + 0.15, 0); g.add(cup);
+        var cupW = new T.Mesh(new T.CylinderGeometry(0.165, 0.165, 0.16, 18), new T.MeshLambertMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.85 }));
+        cupW.position.set(tx, sf.bottom + 0.085, 0); g.add(cupW);
+        var sp = pointsCloud(60, 0xbae6fd, 0.15); sp.tx = tx; sp.ty = sf.ty - 0.075; sp.bot = sf.bottom; sp.r = sf.r;
+        for (var si = 0; si < sp.count; si++) { sp.arr[si * 3] = sp.tx + (Math.random() - 0.5) * 0.08; sp.arr[si * 3 + 2] = (Math.random() - 0.5) * 0.08; }
+        g.add(sp.pts); refs.spray = sp;
+      }
     }
     return { group: g, refs: refs };
   }
   function updateFlow(refs, dt, time, speedScale) {
-    var f = refs.flow; if (!f) return;
-    var sp = speedScale || 1, arr = f.arr, n = f.count, i;
-    for (i = 0; i < n; i++) {
-      var p = ((i / n) + time * 0.32 * sp) % 1;
-      arr[i * 3 + 1] = f.down ? (f.top - p * (f.top - 0.35)) : (0.35 + p * (f.top - 0.35));
+    var sp = speedScale || 1, arr, n, i, p;
+    var f = refs.flow;
+    if (f) {
+      arr = f.arr; n = f.count;
+      for (i = 0; i < n; i++) {
+        p = ((i / n) + time * 0.32 * sp) % 1;
+        arr[i * 3 + 1] = f.down ? (f.top - p * (f.top - 0.35)) : (0.35 + p * (f.top - 0.35));
+      }
+      f.geo.attributes.position.needsUpdate = true;
     }
-    f.geo.attributes.position.needsUpdate = true;
-    var s = refs.spray; if (s) {
-      var sa = s.arr, sn = s.count;
-      for (i = 0; i < sn; i++) {
-        var q = ((i / sn) + time * 1.3 * sp) % 1;
-        sa[i * 3] = s.tx + (Math.random() - 0.5) * 0.06 * (1 - q);
-        sa[i * 3 + 1] = s.ty - q * 0.55;
-        sa[i * 3 + 2] = (Math.random() - 0.5) * 0.06;
+    // 층별 수도꼭지 물방울
+    var d = refs.drops, info = refs.jetInfo;
+    if (d && info) {
+      arr = d.arr; n = d.count;
+      for (i = 0; i < n; i++) {
+        var fi = info[d.fl[i] - 1];
+        if (!fi || fi.r <= 0) { arr[i * 3 + 1] = -999; continue; }
+        p = ((i / n) + time * (0.55 + 1.45 * fi.r) * sp) % 1;
+        var spread = (0.05 + 0.22 * fi.r) * (0.35 + 0.9 * p);
+        arr[i * 3] = fi.tx + d.jx[i] * spread;
+        arr[i * 3 + 1] = (fi.ty - 0.075) - p * (fi.ty - 0.075 - fi.bottom);
+        arr[i * 3 + 2] = d.jz[i] * spread;
+      }
+      d.geo.attributes.position.needsUpdate = true;
+      if (refs.jets) {
+        for (i = 0; i < refs.jets.length; i++) {
+          var jm = refs.jets[i], ji = info[i];
+          if (!jm || !ji) continue;
+          jm.material.opacity = (0.28 + 0.62 * ji.r) * (0.9 + 0.1 * Math.sin(time * (7 + 6 * ji.r) + i * 1.7));
+        }
+      }
+    }
+    // 선택 층 강조 물줄기
+    var s = refs.spray;
+    if (s) {
+      arr = s.arr; n = s.count;
+      for (i = 0; i < n; i++) {
+        p = ((i / n) + time * (0.9 + 1.3 * (s.r || 0.5)) * sp) % 1;
+        var spr = (0.03 + 0.12 * (s.r || 0.5)) * (0.4 + 0.8 * p);
+        arr[i * 3] = s.tx + (Math.random() - 0.5) * spr * 2;
+        arr[i * 3 + 1] = s.ty - p * (s.ty - (s.bot || (s.ty - 0.5)));
+        arr[i * 3 + 2] = (Math.random() - 0.5) * spr * 2;
       }
       s.geo.attributes.position.needsUpdate = true;
     }
@@ -491,7 +567,8 @@
     if (head) {
       head.innerHTML = ''
         + '<div class="s3hd"><div><h1>AI 물관리 추론 · 3D 시뮬레이션</h1>'
-        + '<p class="sub">국내 실제 민원·조사 사례(CASE 01~06)에서 도출한 IF/THEN 규칙으로 <b>수압·수질 원인 후보</b>를 추론하고 Three.js 3D로 도식화합니다. '
+        + '<p class="sub">국내 실제 민원·조사 사례(CASE 01~06)에서 도출한 IF/THEN 규칙으로 <b>수압·수질 원인 후보</b>를 추론합니다. '
+        + '3D 화면은 <b>단지를 선택했을 때 각 층 수도꼭지로 물이 나오는 모습</b>을 가상 조건으로 보여주고, 추론 과정은 3D가 아닌 <b>2D 도식</b>으로 정리합니다. '
         + '공개정보에 없는 값은 임의로 만들지 않고 보라색 <b>가상 설정</b>으로 표시하며, 실제 단지의 수압·수질을 예측하지 않습니다.</p></div>'
         + '<div class="s3pick"><input id="s3q" placeholder="단지명·지역명 검색 (예: 율량현대산업개발, 등촌동)" autocomplete="off"><button class="btn primary" id="s3go">검색</button><div class="s3res" id="s3res"></div></div></div>'
         + '<div class="s3quick">빠른 선택(사용자 예시 단지): <button data-code="A36082012">율량현대산업개발(청주)</button><button data-code="A36784101">대원칸타빌2차(청주)</button><button data-code="A36009002">영운한진신세대(청주)</button>'
@@ -501,8 +578,8 @@
     var tabs = $("#s3tabs");
     if (tabs) {
       tabs.innerHTML = ''
-        + '<button data-st="build" class="on">① 급수구조·수압 3D</button>'
-        + '<button data-st="infer">② 수압 추론 도식 3D</button>'
+        + '<button data-st="build" class="on">① 물 나오는 모습 3D</button>'
+        + '<button data-st="infer">② 수압 추론 도식 (2D)</button>'
         + '<button data-st="shower">③ 샤워기 물줄기 체험</button>'
         + '<button data-st="quality">④ 수질 경로 3D</button>'
         + '<button data-st="case">⑤ 사례·검증</button>';
@@ -511,10 +588,10 @@
     $("#sv-build").innerHTML = ''
       + '<div class="s3grid">'
       + '<div class="s3cw"><div class="s3canvas" id="cv-build"></div>'
-      + '<div class="s3hint">드래그: 360° 회전 · 휠: 확대/축소 · 층 색: 보라색 농도 = 상대 가용수두(가상 계산) · 회색 층 = 가상 계산상 공급 불가</div>'
+      + '<div class="s3hint">드래그: 360° 회전 · 휠: 확대/축소 · 파란 물줄기 = 각 층 수도꼭지에서 나오는 물(굵기·세기 = √(H층/H1층) 상대값, 가상 시각화) · 보라 농도 = 상대 가용수두 · 회색 층 = 가상 계산상 공급 불가</div>'
       + '<div class="s3tools">'
-      + '<button class="btn sm on" id="bWall">외벽 투명</button><button class="btn sm" id="bPipe">배관 강조</button><button class="btn sm on" id="bFlow">물 흐름</button>'
-      + '<button class="btn sm" id="bCmp">변경 전후 비교</button><button class="btn sm" id="bRot">자동 회전</button><button class="btn sm" id="bView">시점 초기화</button>'
+      + '<button class="btn sm on" id="bWall">외벽 투명</button><button class="btn sm" id="bPipe">배관 강조</button><button class="btn sm on" id="bFlow">물줄기</button>'
+      + '<button class="btn sm" id="bZoom">선택 층 확대</button><button class="btn sm" id="bCmp">변경 전후 비교</button><button class="btn sm" id="bRot">자동 회전</button><button class="btn sm" id="bView">시점 초기화</button>'
       + '</div><div class="s3legend" id="s3-legend"></div></div>'
       + '<div class="s3side">'
       + '<div class="s3card" id="s3-pub"></div>'
@@ -536,10 +613,11 @@
       + (function () { var a = currentApt(); return a ? "현재 선택 단지(" + esc(a[I.NAME]) + ")는 공개 DB에 급수방식·최고층이 없어 3D 층수·급수방식은 보라색 가상 설정입니다." : "단지를 선택하지 않아 가상 조건만 표시합니다."; })() + '</div>'
       + d4legend();
 
-    // ---- infer view
+    // ---- infer view (2D 도식 — 3D 아님)
     $("#sv-infer").innerHTML = ''
       + '<div class="s3grid">'
-      + '<div class="s3cw"><div class="s3canvas" id="cv-infer"></div><div class="s3hint">드래그: 회전 · 휠: 확대/축소 · 아래 ' + badge("inf") + ' 규칙 버튼으로 상세 보기</div></div>'
+      + '<div class="s3card s3d2card"><div class="s3ct">수압 추론 도식 ' + badge("inf", "근거 기반 추론") + ' <span class="s3muted">— 3D가 아닌 2D 도식입니다</span></div><div id="s3-diagram"></div>'
+      + '<div class="s3note">규칙 카드를 클릭하면 오른쪽에서 IF/THEN 조건과 근거 사례를 볼 수 있습니다. 보라색 = 가상 설정 · 파랑 = 공개정보 · 주황 = 근거 기반 추론(원인 후보)이며 확률이 아닙니다.</div></div>'
       + '<div class="s3side">'
       + '<div class="s3card"><div class="s3ct">관측 조건 입력 ' + badge("user") + '</div><div class="s3note">직접 확인한 사실만 예/아니오로 선택하세요. 모르는 항목은 <b>미확인</b>으로 두면 규칙이 자동으로 <b>판단 보류</b> 처리됩니다. (여기서 선택한 값은 이 화면의 추론에만 쓰입니다)</div><div id="s3-obs"></div></div>'
       + '<div class="s3card"><div class="s3ct">규칙 선택</div><div class="s3rulebtns" id="s3-rulebtns"></div><div id="s3-rule-detail"></div></div>'
@@ -620,6 +698,9 @@
       + '<div><span>레이놀즈수 Re</span><b>' + fmt(Math.round(sel.Re)) + '</b></div>'
       + '</div>';
     if (sel.H > 0 && bsel.H > 0) h += '<div class="s3note">기준 조건 대비 이론 유량비(수도기구 특성 q∝√H, <b>가상</b>): <b>' + n2(Math.sqrt(sel.H / bsel.H)) + '</b> — 임의의 배수로 유량을 환산한 값이 아닙니다.</div>';
+    var jr = (f1.H > 1e-6 && sel.H > 0) ? Math.min(1, Math.sqrt(sel.H / f1.H)) : 0;
+    h += '<div class="s3note">3D 물줄기 세기(상대) = √(H' + fl + '층 ÷ H1층) = <b>' + (jr > 0 ? Math.round(jr * 100) + '%' : '0% (물줄기 없음)') + '</b> — 각 층 수도꼭지 물줄기의 굵기·물방울 수에 반영한 <b>가상 시각화</b> 지표이며 실제 유량(L/min)이 아닙니다.</div>';
+    if (sel.H < bsel.H - 0.05 && sel.H > 0) h += '<div class="s3warn">변경 전보다 물줄기가 약해집니다(상대 세기 ' + Math.round(jr * 100) + '%).</div>';
     h += '<div class="s3formula">가용수두 = 공급수두 + 펌프양정 − 높이차 − 배관 마찰손실(Darcy-Weisbach) − 국부손실<br>'
       + '현재 계산: ' + (sel.mode === "elevated" ? '탱크 수면 높이 ' + n1(sel.Hsrc) + ' m − 높이 ' + n1(sel.z) + ' m − h<sub>f</sub> ' + n2(sel.hf) + ' − h<sub>m</sub> ' + n2(sel.hm) : '공급 ' + n1(supplyOf(m)) + ' m' + (m.supplyMode === "unset" ? '(미입력→내부 기준)' : '') + ' + 펌프 ' + n1(sel.mode === "booster" ? m.pumpHead * pumpFactor(m.pumpState) : 0) + ' m − 높이 ' + n1(sel.z) + ' m − h<sub>f</sub> ' + n2(sel.hf) + ' − h<sub>m</sub> ' + n2(sel.hm)) + '</div>';
     if (sel.H <= 0) h += '<div class="s3warn">가상 조건에서 계산된 가용수두가 0 이하입니다(공급 불가로 표시). 실제 값이 아닌 가상 설정 결과입니다.</div>';
@@ -648,7 +729,7 @@
   }
   function refreshLegend() {
     var el = $("#s3-legend"); if (!el) return;
-    el.innerHTML = '<b>층 색</b>: <i style="background:#c4b5fd"></i> 상대 수두 높음 → <i style="background:#5b21b6"></i> 낮음(가상 계산) · <i style="background:#64748b"></i> 공급 불가(가상) · <i style="background:#fbbf24"></i> 선택 층';
+    el.innerHTML = '<b>물줄기</b>: <i style="background:#7dd3fc"></i> 각 층 수도꼭지 물(굵기 = √(H층/H1층) 상대 세기, 가상 시각화) · <b>층 색</b>: <i style="background:#c4b5fd"></i> 상대 수두 높음 → <i style="background:#5b21b6"></i> 낮음(가상 계산) · <i style="background:#64748b"></i> 공급 불가(가상) · <i style="background:#fbbf24"></i> 선택 층';
   }
   function refreshSelBar() {
     var el = $("#s3sel"); if (!el) return;
@@ -710,7 +791,43 @@
       var cls = e.status === "match" ? "on match" : e.status === "pending" ? "on pending" : "on no";
       return '<button class="s3rb ' + cls + (state.ruleSel === e.rule.id ? " sel" : "") + '" data-rule="' + e.rule.id + '">' + e.rule.id + ' ' + (e.status === "match" ? "✓" : e.status === "pending" ? "?" : "✗") + ' <small>' + e.yes + "/" + e.rule.conds.length + '</small></button>';
     }).join("");
-    $$("#s3-rulebtns .s3rb").forEach(function (b) { b.onclick = function () { state.ruleSel = b.getAttribute("data-rule"); renderRuleButtons(); renderRuleDetail(); if (VIEWS.infer && VIEWS.infer.ready) VIEWS.infer.refresh(); }; });
+    $$("#s3-rulebtns .s3rb").forEach(function (b) { b.onclick = function () { state.ruleSel = b.getAttribute("data-rule"); renderRuleButtons(); renderRuleDetail(); renderInferDiagram(); }; });
+  }
+  function condDot(v) { return v === true ? '<i class="cd yes">✓</i>' : v === false ? '<i class="cd no">✗</i>' : '<i class="cd unk">?</i>'; }
+  function renderInferDiagram() {
+    var el = $("#s3-diagram"); if (!el) return;
+    var R = infer();
+    var h = '<div class="s3d2">';
+    // ① 확인된 사실
+    h += '<div class="s3d2col"><div class="s3d2h">① 확인된 사실</div><div class="s3d2box"><ul class="s3d2ul">'
+      + R.facts.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join("") + '</ul></div></div>';
+    h += '<div class="s3d2arrow">→</div>';
+    // ② 규칙 조건 대입
+    h += '<div class="s3d2col"><div class="s3d2h">② 규칙 조건 대입 <span class="s3muted">(클릭: 상세)</span></div><div class="s3d2rules">';
+    R.ev.forEach(function (e) {
+      var st = e.status === "match" ? "성립" : e.status === "no" ? "불성립" : "판단 보류";
+      h += '<button class="s3d2r ' + e.status + (state.ruleSel === e.rule.id ? " sel" : "") + '" data-rule="' + e.rule.id + '">'
+        + '<div class="t"><b>' + e.rule.id + '</b> <span class="c">' + e.rule.caseId + '</span><span class="st">' + st + '</span></div>'
+        + '<div class="n">' + esc(e.rule.name) + '</div>'
+        + '<div class="m">' + e.vals.map(condDot).join("") + ' <span class="c">' + e.yes + '/' + e.rule.conds.length + ' 충족' + (e.unk ? ' · 미확인 ' + e.unk : '') + '</span></div>'
+        + '</button>';
+    });
+    h += '</div></div>';
+    h += '<div class="s3d2arrow">→</div>';
+    // ③ 원인 후보
+    h += '<div class="s3d2col"><div class="s3d2h">③ 원인 후보</div><div class="s3d2box">';
+    if (R.causes.length) h += R.causes.map(function (c) { return '<div class="s3d2cause"><b>' + c.id + ' · ' + esc(c.caseId) + '</b><div>' + esc(c.cause) + '</div></div>'; }).join("");
+    else h += '<div class="s3muted">원인 후보 없음<br>(성립한 규칙 없음 · 판단 보류)</div>';
+    h += '</div></div>';
+    h += '<div class="s3d2arrow">→</div>';
+    // ④ 현재 판단
+    h += '<div class="s3d2col"><div class="s3d2h">④ 현재 판단</div><div class="s3d2box s3d2v ' + R.verdict.cls.replace("na", "sim") + '">' + esc(R.verdict.text)
+      + '<div class="s3muted" style="margin-top:5px;font-weight:600">확률·정확도 아님 · 현장 확인 필요</div></div></div>';
+    h += '</div>';
+    el.innerHTML = h;
+    $$("#s3-diagram .s3d2r").forEach(function (b) {
+      b.onclick = function () { state.ruleSel = b.getAttribute("data-rule"); renderRuleButtons(); renderRuleDetail(); renderInferDiagram(); };
+    });
   }
   function renderAI() {
     var el = $("#s3-ai"); if (!el) return;
@@ -784,77 +901,6 @@
     v.ready = true; VIEWS.build = v;
   }
 
-  function initInferView() {
-    var v = makeView("cv-infer"); if (!v) return;
-    v.orbit = new MiniOrbit(v.host, { az: 0, el: 1.42, dist: 23, minDist: 10, maxDist: 60 });
-    v.orbit.az0 = 0; v.orbit.el0 = 1.42;
-    v.root = null; v.links = [];
-    v.refresh = function () {
-      if (v.root) { v.scene.remove(v.root); disposeObj(v.root); v.root = null; }
-      v.links = [];
-      var R = infer(), root = new T.Group(); v.root = root; v.scene.add(root);
-      var COLX = [-7.9, -3.0, 2.6, 8.0];
-      var heads = ["① 확인된 사실", "② 규칙 조건 대입", "③ 원인 후보", "④ 현재 판단"];
-      heads.forEach(function (t, i) { var s = labelSprite(t, { fs: 40, bg: "rgba(8,47,73,0.95)", border: "#38bdf8", scale: 0.0115 }); s.position.set(COLX[i], 5.9, 0); root.add(s); });
-
-      // ① 확인된 사실
-      var f = []; f.push(currentApt() ? currentApt()[I.NAME] : "단지 미선택");
-      if (currentApt()) {
-        var a = currentApt();
-        f.push("사용승인 " + (a[I.USE] || "미확인") + " · " + (a[I.HH] ? fmt(a[I.HH]) + "세대" : "세대수 미확인"));
-        f.push("공개 기록 " + ((R.d && R.d.n) || 0) + "건(저수조 " + catCount("저수조") + "·펌프 " + catCount("급수펌프") + "·누수 " + catCount("누수") + ")");
-      }
-      f.push("급수방식·최고층: 미확보(가상)");
-      var obsYes = []; Object.keys(state.obs).forEach(function (k) { if (state.obs[k] === true) obsYes.push(k); });
-      f.push("사용자 확인 '예' 조건 " + obsYes.length + "개");
-      var s0 = labelSprite(f.join("\n"), { fs: 30, bg: "rgba(30,41,59,0.96)", border: "#93c5fd", scale: 0.0105, color: "#e2e8f0" });
-      s0.position.set(COLX[0], 0.6, 0); root.add(s0);
-
-      // ② 규칙 노드 6개
-      R.ev.forEach(function (e, i) {
-        var y = 4.1 - i * 1.64;
-        var col = e.status === "match" ? "rgba(154,52,18,0.96)" : e.status === "pending" ? "rgba(51,65,85,0.96)" : "rgba(15,23,42,0.96)";
-        var bd = e.rule.id === state.ruleSel ? "#fbbf24" : (e.status === "match" ? "#fdba74" : "#64748b");
-        var txt = e.rule.id + " · " + e.rule.caseId + "\n조건 " + e.yes + "/" + e.rule.conds.length + " 충족" + (e.unk ? " · 미확인 " + e.unk : "") + "\n" + (e.status === "match" ? "→ 규칙 성립" : e.status === "pending" ? "→ 판단 보류" : "→ 불성립");
-        var sp = labelSprite(txt, { fs: 28, bg: col, border: bd, scale: 0.0105, color: e.status === "no" ? "#94a3b8" : "#ffffff" });
-        sp.position.set(COLX[1], y, 0); root.add(sp);
-        var p0 = new T.Vector3(COLX[0] + 1.9, 0.6, 0), p1 = new T.Vector3(COLX[1] - 1.7, y, 0);
-        root.add(linkMesh(p0, p1, e.status === "match" ? 0xf97316 : e.status === "pending" ? 0x64748b : 0x334155, 0.035));
-        if (e.status !== "no") v.links.push({ a: p0, b: p1, t: Math.random(), speed: 0.22 + 0.05 * e.yes, color: e.status === "match" ? 0xfb923c : 0x94a3b8 });
-        if (e.status === "match") {
-          var q0 = new T.Vector3(COLX[1] + 1.7, y, 0), q1 = new T.Vector3(COLX[2] - 1.7, 0.4, 0);
-          root.add(linkMesh(q0, q1, 0xf97316, 0.045));
-          v.links.push({ a: q0, b: q1, t: Math.random(), speed: 0.35, color: 0xfb923c });
-        }
-      });
-      // ③ 원인 후보
-      var cTxt = R.causes.length ? ("원인 후보 " + R.causes.length + "개\n" + R.causes.map(function (c) { return c.id + ": " + shortCause(c.cause); }).join("\n")) : "원인 후보 없음\n(미확인 조건으로 판단 보류)";
-      var s2 = labelSprite(cTxt, { fs: 26, bg: R.causes.length ? "rgba(154,52,18,0.96)" : "rgba(30,41,59,0.96)", border: R.causes.length ? "#fdba74" : "#64748b", scale: 0.0095 });
-      s2.position.set(COLX[2], 0.4, 0); root.add(s2);
-      // ④ 판단
-      var vTxt = "현재 판단\n" + (R.matched.length ? "근거 기반 추론\n원인 후보 있음\n(확률 아님 · 현장 확인 필요)" : "판단 보류\n미확인 조건 있음");
-      var s3 = labelSprite(vTxt, { fs: 30, bg: R.matched.length ? "rgba(124,45,18,0.96)" : "rgba(30,41,59,0.96)", border: R.matched.length ? "#fbbf24" : "#94a3b8", scale: 0.011 });
-      s3.position.set(COLX[3], 0.4, 0); root.add(s3);
-      var r0 = new T.Vector3(COLX[2] + 1.8, 0.4, 0), r1 = new T.Vector3(COLX[3] - 1.7, 0.4, 0);
-      root.add(linkMesh(r0, r1, R.matched.length ? 0xf97316 : 0x64748b, 0.045));
-      v.links.push({ a: r0, b: r1, t: 0, speed: 0.3, color: R.matched.length ? 0xfb923c : 0x94a3b8 });
-      // 흐르는 점
-      v.dots = v.links.map(function (l) { var m = new T.Mesh(new T.SphereGeometry(0.12, 8, 8), new T.MeshBasicMaterial({ color: l.color })); root.add(m); return m; });
-      var foot = labelSprite("보라 = 가상 설정 · 파랑 = 공개정보 · 주황 = 근거 기반 추론(원인 후보) — 확률 아님", { fs: 28, bg: "rgba(2,6,23,0.9)", scale: 0.0105, color: "#cbd5e1" });
-      foot.position.set(0, -5.4, 0); root.add(foot);
-    };
-    v.update = function (dt, time) {
-      v.orbit.apply(v.camera, false);
-      if (!v.links) return;
-      for (var i = 0; i < v.links.length; i++) {
-        var l = v.links[i], d = v.dots[i]; if (!d) continue;
-        l.t = (l.t + dt * l.speed) % 1;
-        d.position.lerpVectors(l.a, l.b, l.t);
-      }
-    };
-    v.ready = true; VIEWS.infer = v;
-  }
-  function shortCause(s) { s = String(s).replace(/ 가능성.*$/, ""); return s.length > 12 ? s.slice(0, 12) + "…" : s; }
 
   function initShowerView() {
     var v = makeView("cv-shower"); if (!v) return;
@@ -1131,9 +1177,9 @@
     syncBuild(); refreshSelBar(); refreshPub(); refreshHyd(); refreshLegend();
     syncObsInputs(); renderRuleButtons(); renderRuleDetail(); renderAI();
     if (VIEWS.build && VIEWS.build.ready) VIEWS.build.rebuild();
-    if (VIEWS.infer && VIEWS.infer.ready) VIEWS.infer.refresh();
+    renderInferDiagram();
   }
-  function onModelChange() { syncBuild(); refreshPub(); refreshHyd(); syncObsInputs(); renderRuleButtons(); renderRuleDetail(); renderAI(); if (VIEWS.build && VIEWS.build.ready) VIEWS.build.rebuild(); if (VIEWS.infer && VIEWS.infer.ready) VIEWS.infer.refresh(); }
+  function onModelChange() { syncBuild(); refreshPub(); refreshHyd(); syncObsInputs(); renderRuleButtons(); renderRuleDetail(); renderAI(); renderInferDiagram(); if (VIEWS.build && VIEWS.build.ready) VIEWS.build.rebuild(); }
 
   function bindBuildEvents() {
     $("#rFloors").oninput = function () { state.model.floors = +this.value; if (state.model.floor > state.model.floors) state.model.floor = state.model.floors; onModelChange(); };
@@ -1150,7 +1196,14 @@
     $("#bFlow").onclick = function () { state.model.flow = !state.model.flow; onModelChange(); };
     $("#bCmp").onclick = function () { state.model.compare = !state.model.compare; if (state.model.compare) { state.baseline = clone(state.model); state.baseline.compare = false; } onModelChange(); };
     $("#bRot").onclick = function () { state.model.autoRotate = !state.model.autoRotate; syncBuild(); };
-    $("#bView").onclick = function () { if (VIEWS.build) { VIEWS.build.orbit.az = VIEWS.build.orbit.az0; VIEWS.build.orbit.el = VIEWS.build.orbit.el0; VIEWS.build.orbit.dist = Math.max(14, state.model.floors * 1.9); } };
+    $("#bView").onclick = function () { if (VIEWS.build) { var o = VIEWS.build.orbit, m = state.model; o.az = o.az0; o.el = o.el0; o.dist = Math.max(14, m.floors * 1.9); o.target.set(0, m.floors * 0.5 + 0.6, 0); } };
+    $("#bZoom").onclick = function () {
+      var v = VIEWS.build; if (!v || !v.orbit) return;
+      var m = state.model;
+      v.orbit.target.set(m.compare ? 4.9 : 0, m.floor - 0.35, 0);
+      v.orbit.dist = m.compare ? 18 : 13;
+      v.orbit.el = 1.3;
+    };
     $("#btnReset3").onclick = function () { state.model = defaultModel(); state.baseline = defaultModel(); resetObs(); refreshAll(); };
     $("#btnPreset1").onclick = function () {
       var m = state.model;
@@ -1214,13 +1267,13 @@
      13. 탭 / 외부 API
      ===================================================================== */
   function activateView(tab) {
+    // 3D 뷰는 build / shower / quality 만 사용. infer(수압 추론 도식)는 2D 도식(HTML)이며 3D 캔버스를 만들지 않는다.
     ["build", "infer", "shower", "quality"].forEach(function (k) { var v = VIEWS[k]; if (v) v.active = (k === tab); });
     if (tab === "build" && !VIEWS.build) initBuildView();
-    if (tab === "infer" && !VIEWS.infer) initInferView();
     if (tab === "shower" && !VIEWS.shower) initShowerView();
     if (tab === "quality" && !VIEWS.quality) initQualityView();
     ["build", "infer", "shower", "quality"].forEach(function (k) { var v = VIEWS[k]; if (v) v.active = (k === tab); });
-    if (tab === "infer" && VIEWS.infer && VIEWS.infer.ready) VIEWS.infer.refresh();
+    if (tab === "infer") renderInferDiagram();
     if (tab === "build" && VIEWS.build && VIEWS.build.ready) VIEWS.build.rebuild();
     if (tab === "shower" && VIEWS.shower && VIEWS.shower.ready) updateShower3DLabels();
     if (tab === "quality") { var qa = $("#qAnim"); if (qa) qa.value = state.quality.anim; refreshQualityUI(); }
@@ -1229,6 +1282,7 @@
     state.tab = tab;
     $$("#s3tabs button").forEach(function (b) { b.classList.toggle("on", b.getAttribute("data-st") === tab); });
     ["build", "infer", "shower", "quality", "case"].forEach(function (k) { var el = document.getElementById("sv-" + k); if (el) el.classList.toggle("active", k === tab); });
+    if (tab === "infer") renderInferDiagram();
     if (tab === "case") { var c = $("#sv-case"); if (c) c.innerHTML = renderCaseTab(); }
     activateView(tab);
   }
@@ -1243,6 +1297,8 @@
     state.ruleSel = "R1";
     state.tab = (tab && SUBTABS.indexOf(tab) >= 0) ? tab : "build";
     refreshAll();
+    // 단지를 새로 열면 3D 시점을 전체 건물 보기로 되돌림(물줄기가 보이도록)
+    if (VIEWS.build && VIEWS.build.orbit) { var o = VIEWS.build.orbit; o.az = o.az0; o.el = o.el0; o.dist = 30; o.target.set(0, state.model.floors * 0.5 + 0.6, 0); }
     try { history.replaceState(null, "", "#sim3d/" + encodeURIComponent(code) + (state.tab !== "build" ? "/" + state.tab : "")); } catch (e) {}
     // 상단 '단지탐색' 페이지에서 sim3d 페이지로 전환
     var nav = document.querySelector('#nav button[data-pg="sim3d"]');
