@@ -1,5 +1,6 @@
 const fs = require("fs");
-const dir = "C:/Users/kwater/Desktop/인턴실습/water-living-check-national/data/raw/geo/";
+const path = require("path");
+const dir = path.resolve(__dirname, "..", "..", "data", "raw", "geo") + path.sep;
 function loadJsVar(file, varname) {
   let c = fs.readFileSync(dir + file, "utf8");
   c = c.replace(/^\s*var\s+\w+\s*=\s*/, "").replace(/;\s*$/, "");

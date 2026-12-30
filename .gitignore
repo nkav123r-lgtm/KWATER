@@ -1,0 +1,28 @@
+# ── OS / 편집기 ─────────────────────────────────────────────
+.DS_Store
+Thumbs.db
+desktop.ini
+*.swp
+
+# ── Node ────────────────────────────────────────────────────
+node_modules/
+npm-debug.log*
+
+# ── 대용량·재생성 가능 파일 (대시보드는 app/data/*.js 만으로 오프라인 동작) ──
+water-living-check-national/db/*.sqlite
+water-living-check-national/db/*.sqlite-journal
+water-living-check-national/db/*.sqlite-wal
+water-living-check-national/db/*.sqlite-shm
+water-living-check-national/data/raw/kapt/maintenance_raw.jsonl
+water-living-check-national/data/raw/kapt/collect_*.log
+water-living-check-national/data/raw/kapt/*.tmp
+
+# ── 배포 패키지(zip) — 새 zip은 커밋하지 않음(이미 추적 중인 zip은 유지) ──
+*.zip
+
+# ── 로컬 전용 입력 자료 (런타임에 불필요, 31MB) ────────────────
+자료/
+
+# ── 로그/임시 ───────────────────────────────────────────────
+*.log
+*.tmp
