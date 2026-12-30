@@ -1,4 +1,4 @@
-# PC 최초 1회 설정: 원격 연결 + rebase/한글경로 설정 + (선택) 사용자 정보
+﻿# PC 최초 1회 설정: 원격 연결 + rebase/한글경로 설정 + (선택) 사용자 정보
 # 사용: powershell -ExecutionPolicy Bypass -File scripts/setup_repo.ps1 -Name "팀A 담당자" -Email "a@example.com"
 param(
   [string]$RemoteUrl = "https://github.com/te5695-bot/KWATER.git",

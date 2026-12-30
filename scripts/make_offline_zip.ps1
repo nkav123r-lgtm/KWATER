@@ -1,4 +1,4 @@
-# 오프라인 실행 패키지 생성 (어떤 PC에서든 압축 해제 후 app/index.html 더블클릭으로 동작)
+﻿# 오프라인 실행 패키지 생성 (어떤 PC에서든 압축 해제 후 app/index.html 더블클릭으로 동작)
 # 결과: dist/water-living-check-national-offline.zip
 param([string]$OutDir = "dist")
 $ErrorActionPreference = "Stop"

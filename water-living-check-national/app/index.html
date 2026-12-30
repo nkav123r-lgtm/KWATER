@@ -213,6 +213,136 @@ footer .inner{max-width:1920px;margin:0 auto;display:flex;gap:14px;flex-wrap:wra
 .toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%) translateY(20px);background:var(--navy);color:#fff;padding:10px 16px;border-radius:12px;font-size:13px;font-weight:600;opacity:0;transition:.2s;z-index:120;pointer-events:none}
 .toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
 
+/* ===== AI 추론 · 3D 시뮬레이션 (sim3d.js) ===== */
+.d4{display:inline-block;font-size:10.5px;font-weight:800;border-radius:999px;padding:1.5px 7px;white-space:nowrap;vertical-align:middle;border:1px solid transparent;line-height:1.5}
+.d4.real{background:#DCFCE7;color:#166534;border-color:#86EFAC}
+.d4.off{background:#DBEAFE;color:#1D4ED8;border-color:#93C5FD}
+.d4.inf{background:#FFEDD5;color:#9A3412;border-color:#FDBA74}
+.d4.sim{background:#EDE9FE;color:#5B21B6;border-color:#C4B5FD}
+.d4.na{background:#F1F5F9;color:#64748B;border-color:#CBD5E1}
+.d4.user{background:#E0F2FE;color:#075985;border-color:#7DD3FC}
+.s3hd{display:flex;gap:16px;align-items:flex-start;justify-content:space-between;flex-wrap:wrap}
+.s3pick{display:flex;gap:6px;position:relative;flex:0 1 460px;min-width:320px}
+.s3pick input{flex:1;border:1px solid var(--line);border-radius:10px;padding:9px 12px;font-size:13px;background:#fff;min-width:0}
+.s3res{position:absolute;top:42px;left:0;right:0;background:#fff;border:1px solid var(--line);border-radius:10px;box-shadow:var(--sh);z-index:40;max-height:280px;overflow:auto;padding:6px}
+.s3res:empty{display:none}
+.s3res button{display:block;width:100%;text-align:left;border:0;background:transparent;padding:7px 9px;border-radius:8px;cursor:pointer;font-size:12.5px;font-weight:700;color:var(--ink)}
+.s3res button:hover{background:var(--sky)}
+.s3res button small{font-weight:600;color:var(--gray)}
+.s3quick{font-size:12px;color:var(--gray);display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:2px 0 8px}
+.s3quick button{border:1px solid #C4B5FD;background:#F5F3FF;color:#5B21B6;border-radius:999px;padding:3px 10px;font-size:11.5px;font-weight:700;cursor:pointer}
+.s3muted{color:var(--lgray);font-size:11.5px}
+.s3sel{font-size:12.5px;background:#F8FAFC;border:1px solid var(--line);border-radius:10px;padding:7px 11px;margin-bottom:10px}
+.s3tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+.s3tabs button{border:1px solid var(--line);background:#fff;border-radius:999px;padding:7px 14px;font-size:13px;font-weight:700;color:var(--gray);cursor:pointer}
+.s3tabs button.on{background:var(--navy);border-color:var(--navy);color:#fff}
+.s3view{display:none}
+.s3view.active{display:block}
+.s3grid{display:grid;grid-template-columns:minmax(0,1fr) 390px;gap:14px;margin-bottom:12px}
+.s3cw{position:relative;background:#0b1b33;border-radius:var(--r);overflow:hidden;min-height:620px;height:calc(100vh - 300px);box-shadow:var(--sh)}
+.s3canvas{position:absolute;inset:0}
+.s3canvas canvas{display:block;width:100%;height:100%}
+.s3hint{position:absolute;left:12px;bottom:10px;right:12px;font-size:11px;color:#CBD5E1;background:rgba(2,6,23,.62);padding:5px 9px;border-radius:8px;pointer-events:none;line-height:1.4}
+.s3tools{position:absolute;left:10px;top:10px;display:flex;gap:5px;flex-wrap:wrap;max-width:calc(100% - 20px)}
+.s3tools .btn{background:rgba(15,23,42,.84);border-color:#334155;color:#E2E8F0}
+.s3tools .btn.on{background:#7C3AED;border-color:#A78BFA;color:#fff}
+.s3legend{position:absolute;right:10px;top:10px;max-width:300px;font-size:10.5px;color:#E2E8F0;background:rgba(2,6,23,.72);border:1px solid #334155;border-radius:8px;padding:5px 8px;line-height:1.6;pointer-events:none}
+.s3legend i{display:inline-block;width:9px;height:9px;border-radius:2px;vertical-align:middle;margin:0 1px}
+.s3side{display:flex;flex-direction:column;gap:12px;min-width:0;max-height:calc(100vh - 300px);overflow-y:auto;padding-right:2px}
+.s3card{background:#fff;border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--sh);padding:12px 14px}
+.s3ct{font-weight:800;color:var(--navy);font-size:14px;margin-bottom:6px}
+.s3mini > div{display:flex;justify-content:space-between;gap:10px;font-size:12px;padding:3px 0;border-bottom:1px dashed #EDF1F6}
+.s3mini span{color:var(--gray);flex:none}
+.s3mini b{text-align:right;font-weight:700}
+.s3mini b.na{color:var(--gray)}
+.s3r{display:grid;grid-template-columns:126px minmax(0,1fr) 92px;gap:8px;align-items:center;margin-bottom:7px;font-size:12.5px}
+.s3r label{font-weight:700;color:#334155}
+.s3r input[type=range]{width:100%;accent-color:#7C3AED}
+.s3r input[type=number],.s3r select{width:100%;border:1px solid var(--line);border-radius:8px;padding:5px 7px;font-size:12px;background:#fff;min-width:0}
+.s3r select{grid-column:2 / span 2}
+.s3r .s3v{font-weight:800;color:#5B21B6;text-align:right;font-size:11.5px;white-space:nowrap}
+.s3acts{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.s3note{font-size:11.5px;color:var(--gray);background:#F8FAFC;border-radius:9px;padding:7px 9px;margin-top:7px;line-height:1.55}
+.s3abs{background:#F5F3FF;border:1px solid #DDD6FE;border-radius:10px;padding:9px 11px;margin-bottom:8px}
+.s3abs.na{background:#F8FAFC;border-color:var(--line)}
+.s3abs .k{font-size:11.5px;color:var(--gray);font-weight:700}
+.s3abs .v{font-size:18px;font-weight:800;color:var(--navy)}
+.s3abs.na .v{font-size:15px;color:var(--gray)}
+.s3abs .d{font-size:11.5px;color:var(--gray);margin-top:3px}
+.s3res2{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.s3res2 > div{background:#F8FBFF;border:1px solid #EDF3F9;border-radius:9px;padding:6px 8px}
+.s3res2 span{display:block;font-size:11px;color:var(--gray);font-weight:700}
+.s3res2 b{font-size:13px;color:var(--navy)}
+.s3res2 b.bad{color:#B42318}
+.s3res2 b.good{color:#0F766E}
+.s3formula{font-size:11.5px;color:#334155;background:#FAFAFF;border:1px dashed #DDD6FE;border-radius:9px;padding:7px 9px;margin-top:8px;line-height:1.55}
+.s3warn{font-size:12px;color:#9A3412;background:#FFEDD5;border-radius:9px;padding:7px 9px;margin-top:8px;font-weight:700}
+.s3disc{font-size:12px;color:#5B21B6;background:#F5F3FF;border:1px solid #DDD6FE;border-radius:10px;padding:9px 12px;margin-bottom:8px}
+.s3lgd{font-size:11.5px;color:var(--gray);display:flex;gap:10px;flex-wrap:wrap;margin-bottom:8px;align-items:center}
+.s3rulebtns{display:flex;gap:5px;flex-wrap:wrap;margin-bottom:8px}
+.s3rb{border:1px solid var(--line);border-radius:9px;padding:5px 8px;font-size:12px;font-weight:800;background:#fff;cursor:pointer;color:var(--gray)}
+.s3rb small{font-weight:700;opacity:.75}
+.s3rb.match{background:#FFEDD5;border-color:#FDBA74;color:#9A3412}
+.s3rb.pending{background:#F1F5F9;border-color:#CBD5E1;color:#475569}
+.s3rb.no{background:#fff;color:#94A3B8}
+.s3rb.sel{box-shadow:0 0 0 2px #FBBF24}
+.s3obsgrp{border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin-bottom:8px}
+.s3obsh{font-size:12px;font-weight:800;color:var(--navy);margin-bottom:4px}
+.s3obs{display:flex;justify-content:space-between;gap:8px;align-items:center;font-size:12px;padding:3px 0}
+.s3obs select{border:1px solid var(--line);border-radius:7px;padding:3px 6px;font-size:11.5px;background:#fff}
+.s3auto{font-size:11px;color:#5B21B6;font-weight:700}
+.s3auto.yes{color:#9A3412}
+.s3auto.no{color:#64748B}
+.s3rd{border-top:1px dashed var(--line);margin-top:8px;padding-top:8px}
+.s3rdh{font-weight:800;color:var(--navy);font-size:13px;margin-bottom:4px}
+.s3rd ul{margin:4px 0 8px;padding-left:16px;font-size:12px}
+.s3if{display:inline-block;font-size:10.5px;font-weight:800;color:#fff;background:#0B2545;border-radius:5px;padding:1px 6px;margin:3px 0}
+.s3then{font-size:12px;font-weight:700;color:#9A3412}
+.cmk{font-weight:800;font-size:11px;border-radius:6px;padding:1px 5px;margin-right:3px;white-space:nowrap}
+.cmk.yes{background:#DCFCE7;color:#166534}
+.cmk.no{background:#FEE2E2;color:#B42318}
+.cmk.unk{background:#F1F5F9;color:#64748B}
+.sep{font-size:10px;color:var(--lgray);font-weight:800;margin:0 2px}
+.s3verdict{border-radius:10px;padding:9px 12px;font-weight:800;font-size:13.5px;margin-bottom:10px}
+.s3verdict.inf{background:#FFEDD5;color:#9A3412;border:1px solid #FDBA74}
+.s3verdict.sim,.s3verdict.na{background:#F1F5F9;color:#334155;border:1px solid #CBD5E1}
+.s3ai8{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.s3sec{border:1px solid var(--line);border-radius:12px;padding:11px 13px;background:#fff;min-width:0}
+.s3sec h4{margin:0 0 6px;font-size:13px;color:var(--navy)}
+.s3sec ul{margin:0;padding-left:17px;font-size:12.5px;line-height:1.6}
+.s3rule{border:1px solid var(--line);border-left:4px solid #CBD5E1;border-radius:9px;padding:7px 9px;margin-bottom:6px;font-size:12px;background:#fff}
+.s3rule.match{border-left-color:#F97316;background:#FFFBF5}
+.s3rule.no{opacity:.62}
+.s3rh{font-weight:800;color:var(--navy);margin-bottom:3px}
+.s3rc,.s3rt{line-height:1.7}
+.s3rt{font-weight:700;color:#9A3412;margin-top:2px}
+.s3cases{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.s3case{border:1px solid var(--line);border-radius:10px;padding:8px 10px;font-size:11.5px;background:#FAFCFE}
+.s3case .t{font-weight:800;color:var(--navy);font-size:12px}
+.s3case .m{color:var(--gray);margin-top:2px;line-height:1.45}
+.s3casefull{border:1px solid var(--line);border-radius:12px;padding:11px 13px;margin-bottom:10px;font-size:12.5px}
+.s3casefull .t{font-weight:800;color:var(--navy);font-size:14px;margin-bottom:3px}
+.s3casefull .m{color:var(--gray);font-size:11.5px;margin-bottom:3px}
+.s3ccols{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:7px 0}
+.s3ccols .k{font-size:11px;font-weight:800;color:var(--gray);margin-bottom:2px}
+.s3ccols ul{margin:0;padding-left:16px;font-size:11.5px;line-height:1.55}
+.s3cand{border:1px solid var(--line);border-radius:10px;padding:9px 11px;margin-bottom:8px;font-size:12px;background:#FAFCFE}
+.s3cand .t{font-weight:800;color:var(--navy)}
+.s3cand .m{color:var(--gray);font-size:11.5px;margin-top:2px}
+.s3stages{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:8px}
+.s3stages button{border:1px solid var(--line);border-radius:8px;padding:5px 8px;font-size:11.5px;font-weight:700;background:#fff;color:var(--gray);cursor:pointer}
+.s3stages button.on{background:#1D4ED8;border-color:#1D4ED8;color:#fff}
+.s3qd{margin-bottom:6px;font-size:12px;line-height:1.5}
+.s3qd .k{font-size:11px;font-weight:800;color:var(--gray)}
+.s3shres{margin:6px 0}
+.s3shres > div{display:flex;justify-content:space-between;gap:8px;align-items:center;font-size:12px;padding:4px 0;border-bottom:1px dashed #EDF1F6}
+.s3shres b{font-weight:800;color:var(--navy)}
+@media (max-width:1200px){
+  .s3grid{grid-template-columns:1fr}
+  .s3cw{height:520px;min-height:520px}
+  .s3side{max-height:none}
+  .s3ai8{grid-template-columns:1fr}
+}
 @media (max-width:1500px){
   .grid{grid-template-columns:26% minmax(0,1fr)}
   .grid.has-detail{grid-template-columns:24% minmax(0,1fr) 32%}
@@ -250,6 +380,7 @@ footer .inner{max-width:1920px;margin:0 auto;display:flex;gap:14px;flex-wrap:wra
     <button data-pg="compare">단지비교</button>
     <button data-pg="policy">정책지원</button>
     <button data-pg="source">출처·확보율</button>
+    <button data-pg="sim3d">AI 추론·3D</button>
   </nav>
   <div class="topright">
     <span class="datachip" id="datachip">데이터 로딩 중</span>
@@ -434,6 +565,17 @@ footer .inner{max-width:1920px;margin:0 auto;display:flex;gap:14px;flex-wrap:wra
     <div class="scrollx"><table class="tbl" id="needTbl"></table></div>
   </div>
 </section>
+
+<!-- ============ PAGE 6 : AI 추론 · 3D 시뮬레이션 ============ -->
+<section class="page" id="pg-sim3d">
+  <div id="s3head"></div>
+  <div class="s3tabs" id="s3tabs"></div>
+  <div class="s3view active" id="sv-build"></div>
+  <div class="s3view" id="sv-infer"></div>
+  <div class="s3view" id="sv-shower"></div>
+  <div class="s3view" id="sv-quality"></div>
+  <div class="s3view" id="sv-case"></div>
+</section>
 </main>
 
 <footer>
@@ -452,6 +594,9 @@ footer .inner{max-width:1920px;margin:0 auto;display:flex;gap:14px;flex-wrap:wra
 <script src="data/history.js"></script>
 <script src="data/water_quality.js"></script>
 <script src="data/meta.js"></script>
+<script src="data/cases.js"></script>
+<script src="vendor/three.min.js"></script>
+<script src="sim3d.js"></script>
 <script>
 (function(){
 "use strict";
@@ -533,7 +678,7 @@ var findApt = (function(){
 })();
 
 /* ---------- 페이지 전환 ---------- */
-var pages = ["explore","region","compare","policy","source"];
+var pages = ["explore","region","compare","policy","source","sim3d"];
 function gotoPage(pg){
   $$(".page").forEach(function(p){ p.classList.toggle("active", p.id === "pg-" + pg); });
   $$("#nav button").forEach(function(b){ b.classList.toggle("on", b.getAttribute("data-pg") === pg); });
@@ -541,8 +686,9 @@ function gotoPage(pg){
   if(pg === "compare") renderCompare();
   if(pg === "policy") renderPolicy();
   if(pg === "source") renderSource();
+  if(pg === "sim3d" && window.WLC3D){ try{ window.WLC3D.onShow(); }catch(e){ if(window.console) console.error(e); } }
   window.scrollTo({top:0});
-  try{ history.replaceState(null, "", "#" + pg); }catch(e){}
+  try{ if(!(pg === "sim3d" && location.hash.indexOf("#sim3d/") === 0)) history.replaceState(null, "", "#" + pg); }catch(e){}
 }
 // 딥링크: index.html#region / #compare / #policy / #source 로 바로 열기
 var _h = (location.hash || "").replace("#", "");
@@ -917,7 +1063,8 @@ function renderDetail(code){
   h += '<div class="dhead"><div class="t">' + esc(a[I.NAME]) + '</div>'
     + '<div class="s">' + esc(a[I.SIDO] + " " + a[I.SGG] + " " + a[I.EMD]) + ' · K-apt ' + esc(code) + '</div>'
     + '<div class="acts"><button class="btn sm ' + (inc ? "on" : "") + '" id="dCmp">' + (inc ? "비교함 ✓ (빼기)" : "비교함 담기") + '</button>'
-    + '<button class="btn sm ' + (fav ? "on" : "") + '" id="dFav">' + (fav ? "♥ 관심단지" : "♡ 관심단지") + '</button></div></div>';
+    + '<button class="btn sm ' + (fav ? "on" : "") + '" id="dFav">' + (fav ? "♥ 관심단지" : "♡ 관심단지") + '</button>'
+    + '<button class="btn sm primary" id="d3d" title="이 단지의 3D 급수구조·수압 추론 보기">3D 추론 보기</button></div></div>';
 
   // 1 기본정보
   h += '<div class="dsec"><h4>1. 단지 기본정보 <span class="tag real">K-apt</span></h4><div class="dgrid">'
@@ -980,6 +1127,8 @@ function renderDetail(code){
   el.scrollTop = 0;
   $("#dCmp").onclick = function(){ toggleCmp(code); };
   $("#dFav").onclick = function(){ toggleFav(code); };
+  var d3 = $("#d3d");
+  if(d3) d3.onclick = function(){ if(window.WLC3D){ window.WLC3D.open(code); } };
 }
 
 function buildChecklist(a, d){
@@ -1250,6 +1399,7 @@ document.addEventListener("keydown", function(e){
   if(e.key === "3") gotoPage("compare");
   if(e.key === "4") gotoPage("policy");
   if(e.key === "5") gotoPage("source");
+  if(e.key === "6") gotoPage("sim3d");
 });
 
 function init(){
@@ -1277,7 +1427,9 @@ function init(){
   updateCounts();
   renderList();
   applyView();
-  // 딥링크: #apt/<kaptCode>(단지 상세 열기), #compare/<code>,<code>,<code>(비교 페이지)
+  // AI 추론 · 3D 모듈 초기화 (실패해도 2D 대시보드는 그대로 동작)
+  if(window.WLC3D){ try{ window.WLC3D.init(); }catch(e){ if(window.console) console.error("WLC3D init:", e); } }
+  // 딥링크: #apt/<kaptCode>(단지 상세 열기), #compare/<code>,<code>,<code>(비교 페이지), #sim3d/<code>(3D 추론)
   var dh = (location.hash || "").replace(/^#/, "");
   if(dh.indexOf("apt/") === 0){
     var c = decodeURIComponent(dh.slice(4));
@@ -1285,6 +1437,10 @@ function init(){
   } else if(dh.indexOf("compare/") === 0){
     var cs = decodeURIComponent(dh.slice(8)).split(",").map(function(x){ return x.trim(); }).filter(function(x){ return !!findApt(x); }).slice(0,3);
     if(cs.length){ state.cmp = cs; store.set("wlc3_cmp", state.cmp); updateCounts(); setTimeout(function(){ gotoPage("compare"); }, 0); }
+  } else if(dh.indexOf("sim3d/") === 0){
+    var p3 = dh.slice(6).split("/");
+    var c3 = decodeURIComponent(p3[0]), t3 = p3[1] ? decodeURIComponent(p3[1]) : "";
+    setTimeout(function(){ if(window.WLC3D) window.WLC3D.open(c3, t3); else gotoPage("sim3d"); }, 0);
   }
 }
 $("#btnCmp").onclick = function(){ gotoPage("compare"); };

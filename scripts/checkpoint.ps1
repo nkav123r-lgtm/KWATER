@@ -1,4 +1,4 @@
-# 체크포인트 커밋 + 동기화 푸시 (3팀 동시 작업용)
+﻿# 체크포인트 커밋 + 동기화 푸시 (3팀 동시 작업용)
 # 사용: powershell -ExecutionPolicy Bypass -File scripts/checkpoint.ps1 -Team C -Message "3D 탭 index.html 연결"
 #   -Done   : 완료 커밋([DONE])  /  -NoPush : 로컬 커밋만
 param(

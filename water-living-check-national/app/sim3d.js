@@ -30,7 +30,7 @@
   var HYD = { FH: 2.8, RHO: 998, MU: 1.002e-3, G: 9.81, EPS: 0.05e-3, QHH: 8, KLOCAL: 1.5, HORIZ: 8 };
   var MODE_NAME = { booster: "부스터(가압펌프) 가압", elevated: "고가수조(옥상 물탱크)", direct: "직결급수" };
   function dispMode(m) { return m.mode === "unknown" ? "booster" : m.mode; }
-  function modeLabel(m) { return m.mode === "unknown" ? "미확인 → 가상 예시: 부스터" : MODE_NAME[m.mode] + " (가상 설정)"; }
+  function modeText(m) { return m.mode === "unknown" ? "미확인 → 가상 예시: 부스터" : MODE_NAME[m.mode] + " (가상 설정)"; }
   function pumpFactor(s) { return s === "stop" ? 0 : s === "degraded" ? 0.5 : 1; }
   function supplyOf(m) { return m.supplyMode === "unset" ? 40 : m.supplyVal; }
   function headAt(m, fl) {
@@ -438,7 +438,7 @@
     if (titleText) { var tl = labelSprite(titleText, { fs: 44, bg: "rgba(180,83,9,0.92)", scale: 0.0105 }); tl.position.set(0, N + 3.0, 0); g.add(tl); }
     var flLabel = labelSprite((isMain ? "선택 " : "") + m.floor + "층", { fs: 36, bg: "rgba(180,83,9,0.92)", scale: 0.011 }); flLabel.position.set(W / 2 + 1.15, m.floor - 0.35, 0); g.add(flLabel);
     var topLabel = labelSprite("최고 " + N + "층\n(가상 설정)", { fs: 32, scale: 0.0105 }); topLabel.position.set(W / 2 + 1.35, N + 0.45, 0); g.add(topLabel);
-    var modeLabel = labelSprite("급수방식: " + modeLabel(m), { fs: 34, scale: 0.011, bg: "rgba(76,29,149,0.92)" }); modeLabel.position.set(0, -0.95, 0); g.add(modeLabel);
+    var modeLbl = labelSprite("급수방식: " + modeText(m), { fs: 34, scale: 0.011, bg: "rgba(76,29,149,0.92)" }); modeLbl.position.set(0, -0.95, 0); g.add(modeLbl);
     if (mode === "booster" || mode === "elevated") {
       var pl = labelSprite(m.pumpState === "stop" ? "펌프 정지(가상)" : m.pumpState === "degraded" ? "펌프 성능 저하(가상)" : m.pumpState === "standby" ? "예비펌프 작동(가상)" : "가압펌프 작동(가상)", { fs: 30, scale: 0.0105, bg: "rgba(76,29,149,0.92)" });
       pl.position.set(rx - 1.5, 1.75, 0); g.add(pl);
@@ -515,7 +515,7 @@
       + '<div class="s3tools">'
       + '<button class="btn sm on" id="bWall">외벽 투명</button><button class="btn sm" id="bPipe">배관 강조</button><button class="btn sm on" id="bFlow">물 흐름</button>'
       + '<button class="btn sm" id="bCmp">변경 전후 비교</button><button class="btn sm" id="bRot">자동 회전</button><button class="btn sm" id="bView">시점 초기화</button>'
-      + '</div></div>'
+      + '</div><div class="s3legend" id="s3-legend"></div></div>'
       + '<div class="s3side">'
       + '<div class="s3card" id="s3-pub"></div>'
       + '<div class="s3card"><div class="s3ct">체험 조건 ' + badge("sim") + '</div>'
@@ -555,7 +555,7 @@
         + '<div class="s3r"><label for="sh_sec_' + side + '">또는 용량·충전시간</label><select id="sh_cap_' + side + '"><option value="2">2L</option><option value="10">10L</option></select><input type="number" id="sh_sec_' + side + '" min="0" step="0.1" placeholder="초"></div>'
         + '<div class="s3note">유량(L/min) = 용기 용량(L) × 60 ÷ 충전시간(초)</div></div>'
         + '<div id="sh_v_' + side + '"><div class="s3r"><label for="sh_vflow_' + side + '">가상 유량(L/min)</label><input type="range" id="sh_vflow_' + side + '" min="2" max="20" step="0.5" value="8"><span class="s3v" id="v_sh_vflow_' + side + '"></span></div></div>'
-        + '<div class="s3res" id="sh_res_' + side + '"></div>'
+        + '<div class="s3shres" id="sh_res_' + side + '"></div>'
         + '<div class="s3acts"><button class="btn sm" data-fill="2" data-side="' + side + '">2L 채우기</button><button class="btn sm" data-fill="10" data-side="' + side + '">10L 채우기</button><button class="btn sm" data-fill="0" data-side="' + side + '">정지</button></div>'
         + '</div>';
     }
@@ -793,7 +793,7 @@
       if (v.root) { v.scene.remove(v.root); disposeObj(v.root); v.root = null; }
       v.links = [];
       var R = infer(), root = new T.Group(); v.root = root; v.scene.add(root);
-      var COLX = [-7.4, -2.6, 2.5, 7.2];
+      var COLX = [-7.9, -3.0, 2.6, 8.0];
       var heads = ["① 확인된 사실", "② 규칙 조건 대입", "③ 원인 후보", "④ 현재 판단"];
       heads.forEach(function (t, i) { var s = labelSprite(t, { fs: 40, bg: "rgba(8,47,73,0.95)", border: "#38bdf8", scale: 0.0115 }); s.position.set(COLX[i], 5.9, 0); root.add(s); });
 
@@ -829,7 +829,7 @@
       });
       // ③ 원인 후보
       var cTxt = R.causes.length ? ("원인 후보 " + R.causes.length + "개\n" + R.causes.map(function (c) { return c.id + ": " + shortCause(c.cause); }).join("\n")) : "원인 후보 없음\n(미확인 조건으로 판단 보류)";
-      var s2 = labelSprite(cTxt, { fs: 28, bg: R.causes.length ? "rgba(154,52,18,0.96)" : "rgba(30,41,59,0.96)", border: R.causes.length ? "#fdba74" : "#64748b", scale: 0.0105 });
+      var s2 = labelSprite(cTxt, { fs: 26, bg: R.causes.length ? "rgba(154,52,18,0.96)" : "rgba(30,41,59,0.96)", border: R.causes.length ? "#fdba74" : "#64748b", scale: 0.0095 });
       s2.position.set(COLX[2], 0.4, 0); root.add(s2);
       // ④ 판단
       var vTxt = "현재 판단\n" + (R.matched.length ? "근거 기반 추론\n원인 후보 있음\n(확률 아님 · 현장 확인 필요)" : "판단 보류\n미확인 조건 있음");
@@ -854,7 +854,7 @@
     };
     v.ready = true; VIEWS.infer = v;
   }
-  function shortCause(s) { s = String(s).replace(/ 가능성.*$/, ""); return s.length > 16 ? s.slice(0, 16) + "…" : s; }
+  function shortCause(s) { s = String(s).replace(/ 가능성.*$/, ""); return s.length > 12 ? s.slice(0, 12) + "…" : s; }
 
   function initShowerView() {
     var v = makeView("cv-shower"); if (!v) return;
@@ -908,7 +908,7 @@
           var el = (time - f.t0) * 10; // 가속
           var k = Math.max(0.001, Math.min(1, el / dur));
           s.water.scale.y = k; s.water.position.y = 0.0 + (1.0 * k) / 2;
-          if (k >= 1) { st.fill = null; st.fillDone = f.cap + "L 완료(계산 " + n1(dur) + "초)"; }
+          if (k >= 1) { st.fill = null; st.fillDone = f.cap + "L 완료(계산 " + n1(dur) + "초)"; if (state.tab === "shower") refreshShowerUI(); }
         } else if (!st.fillDone) { s.water.scale.y = 0.001; }
       });
     };
@@ -1232,7 +1232,8 @@
     if (tab === "case") { var c = $("#sv-case"); if (c) c.innerHTML = renderCaseTab(); }
     activateView(tab);
   }
-  function open(code) {
+  var SUBTABS = ["build", "infer", "shower", "quality", "case"];
+  function open(code, tab) {
     var a = findApt(code);
     if (!a) return;
     state.code = code;
@@ -1240,8 +1241,9 @@
     state.baseline = defaultModel();
     resetObs();
     state.ruleSel = "R1";
+    state.tab = (tab && SUBTABS.indexOf(tab) >= 0) ? tab : "build";
     refreshAll();
-    try { history.replaceState(null, "", "#sim3d/" + encodeURIComponent(code)); } catch (e) {}
+    try { history.replaceState(null, "", "#sim3d/" + encodeURIComponent(code) + (state.tab !== "build" ? "/" + state.tab : "")); } catch (e) {}
     // 상단 '단지탐색' 페이지에서 sim3d 페이지로 전환
     var nav = document.querySelector('#nav button[data-pg="sim3d"]');
     if (nav) nav.click();

@@ -1,4 +1,4 @@
-# 작업 시작 전 최신 main 받기 (내 미커밋 변경은 autostash로 보존)
+﻿# 작업 시작 전 최신 main 받기 (내 미커밋 변경은 autostash로 보존)
 param([string]$Remote = "origin", [string]$Branch = "main")
 $ErrorActionPreference = "Stop"
 $root = Split-Path -Parent $PSScriptRoot

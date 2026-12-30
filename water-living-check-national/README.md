@@ -34,13 +34,14 @@ node app/server.js            # Node 22.5 이상 (node:sqlite 내장). 기본 �
 - `PORT` 환경변수로 포트 변경 가능.
 
 ### 대시보드 사용법
-- 상단 탭(또는 키보드 `1`~`5`)으로 **① 단지탐색(검색·지도) ② 지역분석 ③ 단지비교 ④ 정책지원 ⑤ 출처·확보율** 이동.
+- 상단 탭(또는 키보드 `1`~`6`)으로 **① 단지탐색(검색·지도) ② 지역분석 ③ 단지비교 ④ 정책지원 ⑤ 출처·확보율 ⑥ AI 추론·3D** 이동.
 - **단지탐색**: 검색어(단지명·지역명·주소) + 시도/시군구/연식/분양형태 필터. 지도는 마우스 휠 확대, 드래그 이동, 숫자 원(클러스터) 클릭 시 확대. 레이어 4종(단지 수 / 세대수 / 공개기록 보유 / 정수장 탁도(시도)).
 - 단지 카드 클릭 → 오른쪽/아래 상세 패널(기본정보, 주소, 공개 기록, 지역 참고, **입주 전 맞춤 확인사항 체크리스트**).
 - ♥ 관심단지, `비교함 담기`(최대 3개) → **단지비교**에서 항목별 비교·인쇄(PDF 저장).
 - **정책지원**: 예산·단지당 비용 슬라이더로 점검 가능 단지 수 시뮬레이션(가정 기반 계산임을 화면에 명시) + 규칙 기반 우선 점검 후보.
 - **출처·확보율**: 단지 수, 상세·주소·좌표·급수방식 확보율, 공개기록 보유 단지, 미매칭 수, 시도별 현황, 정수장 수질, 출처 목록·미확보 목록.
-- 딥링크: `index.html?q=래미안`, `index.html?layer=wq`, `index.html#region`, `index.html#apt/A13593908`, `index.html#compare/A10027446,A10020645,A10025094`
+- **AI 추론·3D**(키보드 `6`): 국내 조사사례 CASE01~06의 IF/THEN 규칙(R1~R6)으로 수압·급수 불편 원인을 추론하고, Three.js 3D로 ① 급수구조·수압 단면 ② 수압 추론 도식 ③ 샤워기 물줄기 체험 ④ 수질 경로(7구간) ⑤ 사례·검증 대시보드를 보여줍니다. 급수방식·최고층은 공개 DB에 없으므로 **보라색 "가상 설정"** 이 기본이고, 공급압력을 "실측 입력"한 경우에만 절대 수압을 표시합니다. 독립 검증은 수행하지 않아 검증 지표는 **"미산출"** 입니다.
+- 딥링크: `index.html?q=래미안`, `index.html?layer=wq`, `index.html#region`, `index.html#apt/A13593908`, `index.html#compare/A10027446,A10020645,A10025094`, `index.html#sim3d/A36784101` (`#sim3d/<kaptCode>/infer|shower|quality|case` 하위 탭)
 - `발표 모드`(전체 화면), 인쇄용 CSS 포함.
 
 ---
@@ -50,26 +51,32 @@ node app/server.js            # Node 22.5 이상 (node:sqlite 내장). 기본 �
 ```
 water-living-check-national/
 ├─ app/
-│  ├─ index.html            대시보드 (단일 HTML + app/data/*.js)
+│  ├─ index.html            대시보드 (단일 HTML + app/data/*.js, 6탭)
+│  ├─ sim3d.js              AI 추론 규칙 엔진(R1~R6) + Three.js 3D 뷰 5개
+│  ├─ vendor/three.min.js   Three.js r149 UMD (오프라인용, 전역 THREE)
 │  ├─ server.js             (선택) 로컬 정적 서버 + SQLite 검색 API
 │  └─ data/                 대시보드용 데이터 (file:// 실행용 전역 변수)
 │     ├─ apartments.js  history.js  water_quality.js  meta.js  map_kr.js
+│     └─ cases.js           국내 사례 DB(CASE01~06 + 검증 후보 3건)
 ├─ collector/               실제로 실행한 수집·정제 코드 (Node.js)
 │  ├─ 01_collect_kapt_list.js        전국 법정동 5,067개 → 단지 목록 22,671
 │  ├─ 02_collect_kapt_detail.js      단지 상세(4워커, 재개)
 │  ├─ 03_collect_kapt_maintenance.js 수의계약·입찰공고 키워드 검색
 │  ├─ 04_build_geo.js                행정구역 경계 → 오프라인 SVG 지도 데이터
 │  ├─ 05_build_dataset.js            통합 DB / CSV / 대시보드 데이터 / 확보율
+│  ├─ 06_build_cases.js              사례 DB → app/data/cases.js (+ SQLite)
 │  └─ lib/ (kapt_client.js, coords.js, parse_kapt_detail.js)
 ├─ data/
 │  ├─ raw/kapt/             수집 원본 JSONL(로그, 진행 마커 포함)
 │  ├─ raw/geo/              행정구역 경계 원본
 │  └─ refined/              apartments.csv·json, maintenance_history.csv,
-│                           coverage.json, data_sources.json, water_quality_plants_2025.json
+│                           coverage.json, data_sources.json, water_quality_plants_2025.json,
+│                           domestic_cases.json(국내 사례·원문 대조 메모)
+├─ blender/build_water_model.py   Blender(bpy) 파라메트릭 모델 스크립트 (실행 미검증)
 ├─ db/water_living_check.sqlite    통합 DB (약 58MB)
 ├─ python/                  인증키 필요 데이터용 OpenAPI 수집·외부파일(CSV/XLSX/JSON) 적재 코드
-├─ docs/                    보고서·사전·출처·API 연동 설명서 (+ 스크린샷)
-└─ package.json             의존성: proj4 (좌표 변환)만 사용
+├─ docs/                    보고서·사전·출처·API 연동 설명서, AI_추론_3D_시뮬레이션.md (+ 스크린샷)
+└─ package.json             의존성: proj4 (좌표 변환)만 사용 (3D는 vendor에 포함)
 ```
 
 ---
@@ -124,13 +131,15 @@ node collector/05_build_dataset.js
 - 단지 상세 패널, 규칙 기반 입주 전 체크리스트, 관심단지·비교함(localStorage), 최대 3개 비교표·인쇄
 - 지역별 분석(시도/시군구), 정책 시뮬레이션(가정 기반), 출처·확보율 대시보드
 - 수집 코드 6단계(재개·재시도·세션 갱신), 로컬 서버 + FTS5 검색 API
+- AI 추론·3D 탭: 국내 사례 CASE01~06 기반 규칙 엔진(3값 논리), 결과 8항목, Three.js 3D 4종(급수구조·추론 도식·샤워기·수질 경로), 샤워기 실측/가상 모드, 검증 대시보드(미산출 표기), 데이터 4분류 색상 배지
 
 **미구현 / 제한**
 - 급수방식, 지역 단수·동파, 기상, KOSIS, LH/SH/GH, 건축HUB, 급수과정·수도꼭지 수질 → **인증키·로그인 필요(미확보)**
 - 대시보드 내 CSV/XLSX/JSON 직접 가져오기 UI → Python 도구(`python/import_external.py`)로만 제공(미검증)
 - 단지별 수질(세대·수도꼭지) → 확보하지 못함(정수장 수질만)
 - 2026년 신설 시군구 12개 코드(1,128단지)는 지도 경계 미반영(채색 누락, 통계에는 포함)
-- Python 코드 미실행
+- Python 코드 미실행, Blender 스크립트(`blender/build_water_model.py`) 미실행
+- AI 추론 **독립 검증 0건** → 판단가능률·원인구간 일치율·판단 보류율·오판율은 "미산출"(수치 임의 생성 안 함). 3D는 headless Chrome(SwiftShader) 정적 스크린샷으로만 검증(실제 GPU·모바일 터치·사람 클릭 흐름 미검증)
 
 ---
 
@@ -152,5 +161,6 @@ node collector/05_build_dataset.js
 | [`docs/데이터_출처_목록.md`](docs/데이터_출처_목록.md) | 출처·URL·수집 방법·기준연도·라이선스 |
 | [`docs/데이터_사전.md`](docs/데이터_사전.md) | 원본 JSONL·정제 CSV·SQLite 스키마·대시보드 데이터 구조·확보율 정의 |
 | [`docs/API_연동_설명서.md`](docs/API_연동_설명서.md) | K-apt 공개 요청 절차, 인증키 발급, OpenAPI·파일 반입, 재수집, 서버 API |
+| [`docs/AI_추론_3D_시뮬레이션.md`](docs/AI_추론_3D_시뮬레이션.md) | AI 추론 규칙(R1~R6)·국내 사례 원본 대조·데이터 4분류·수리식·3D 뷰·검증 대시보드·한계 |
 | [`python/README.md`](python/README.md) | Python 수집·적재 도구 사용법(미검증 안내) |
-| `docs/screenshots/` | 대시보드 화면 캡처 |
+| `docs/screenshots/` | 대시보드 화면 캡처 (`08~13_sim3d_*.png` = 3D 탭) |
