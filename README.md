@@ -9,7 +9,7 @@
 3. (선택) 로컬 서버 + 검색 API: `cd water-living-check-national && node app/server.js` → http://localhost:8080 (Node 22.5+, `db/*.sqlite` 는 저장소에 없으므로 `node collector/05_build_dataset.js` 로 재빌드)
 4. (선택) 오프라인 배포 zip: `powershell -ExecutionPolicy Bypass -File scripts/make_offline_zip.ps1` → `dist/water-living-check-national-offline.zip`
 
-> 3D·AI 추론 탭은 `app/sim3d.js`까지 작성했고 `app/index.html` 연결이 남아 있습니다 → [`진행상황.md`](진행상황.md) 참고.
+> `AI 추론·3D` 탭: ① **단지 선택 → 우리 집 층수 → 물이 잘 나오는지(상대) 3D**(관측 조건 입력 불필요) · ② 수압 추론 도식(2D·선택) · ③ 샤워기 체험 · ④ 수질 경로 3D · ⑤ **단지 비교 3D**(최대 3개) · ⑥ 사례·검증 — 현황과 다음 할 일은 [`진행상황.md`](진행상황.md) 참고.
 
 ## 문서
 

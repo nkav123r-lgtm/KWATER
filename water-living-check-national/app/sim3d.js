@@ -33,12 +33,13 @@
   function modeText(m) { return m.mode === "unknown" ? "미확인 → 가상 예시: 부스터" : MODE_NAME[m.mode] + " (가상 설정)"; }
   function pumpFactor(s) { return s === "stop" ? 0 : s === "degraded" ? 0.5 : 1; }
   function supplyOf(m) { return m.supplyMode === "unset" ? 40 : m.supplyVal; }
-  function headAt(m, fl) {
+  function headAt(m, fl, epsMM) {
     var mode = dispMode(m);
     var D = Math.max(0.01, m.dPipe / 1000);
     var Qlpm = m.users * HYD.QHH, Q = Qlpm / 60000, A = Math.PI * D * D / 4, v = Q / A;
     var Re = HYD.RHO * v * D / HYD.MU;
-    var f = Re < 2300 ? 64 / Math.max(Re, 1e-9) : 0.25 / Math.pow(Math.log10(HYD.EPS / (3.7 * D) + 5.74 / Math.pow(Re, 0.9)), 2);
+    var EPS = (epsMM === undefined ? 0.05 : epsMM) * 1e-3; // 관 거칠기(mm → m). 기본 0.05mm, 단지 비교에서 연식 가정 시 변경(가상)
+    var f = Re < 2300 ? 64 / Math.max(Re, 1e-9) : 0.25 / Math.pow(Math.log10(EPS / (3.7 * D) + 5.74 / Math.pow(Re, 0.9)), 2);
     var z = fl * HYD.FH, L, Hsrc;
     if (mode === "elevated") {
       Hsrc = (m.floors + 0.9) * HYD.FH + 1.2;
@@ -51,13 +52,25 @@
     var hm = HYD.KLOCAL * (v * v / (2 * HYD.G));
     return { H: Hsrc - z - hf - hm, z: z, L: L, v: v, Re: Re, f: f, hf: hf, hm: hm, Hsrc: Hsrc, Qlpm: Qlpm, D: D, mode: mode };
   }
-  function computeAll(m) {
+  function computeAll(m, epsMM) {
     var arr = [], N = m.floors, fl;
-    for (fl = 1; fl <= N; fl++) arr.push(headAt(m, fl));
+    for (fl = 1; fl <= N; fl++) arr.push(headAt(m, fl, epsMM));
     var mx = Math.max.apply(null, arr.map(function (x) { return x.H; }));
     var mn = Math.min.apply(null, arr.map(function (x) { return x.H; }));
     arr.forEach(function (x) { x.t = (mx - mn) > 1e-6 ? (x.H - mn) / (mx - mn) : 1; });
     return { floors: arr, sel: arr[Math.max(0, Math.min(N - 1, m.floor - 1))] };
+  }
+  // 단지 비교용: 사용승인 후 경과연수에 따른 배관 거칠기 가정(가상 가정, 실제 배관 상태 아님)
+  function epsForAge(age) { if (age === null || age === undefined) return 0.05; return Math.min(0.35, Math.round((0.05 + 0.01 * Math.max(0, age)) * 1000) / 1000); }
+  // 현재 선택 단지에 적용할 배관 거칠기(mm, 가상). 연식 반영=사용승인 경과연수로 가정, 끔=기본 0.05mm
+  function curEps() { var a = currentApt(); return (state.ageReflect && a) ? epsForAge(ageOf(a)) : 0.05; }
+  // 물줄기 세기(상대) → 이해하기 쉬운 표현 (가상 조건 기준)
+  function tierOf(jr, H) {
+    if (!(H > 0)) return { cls: "bad", word: "가상 계산상 물이 나오지 않음" };
+    if (jr >= 0.8) return { cls: "good", word: "물이 잘 나오는 편" };
+    if (jr >= 0.6) return { cls: "mid", word: "보통으로 나오는 편" };
+    if (jr >= 0.35) return { cls: "low", word: "물줄기가 약한 편" };
+    return { cls: "bad", word: "물줄기가 매우 약함" };
   }
   function kpa(H) { return H * HYD.RHO * HYD.G / 1000; }        // mH2O → kPa
   function kgf(H) { return H * HYD.RHO * HYD.G / 1000 / 98.0665; } // mH2O → kgf/cm²
@@ -74,7 +87,8 @@
     obs: {}, ruleSel: "R1",
     shower: { A: { mode: "measured", flow: "", cap: "2", sec: "", vflow: 8 }, B: { mode: "virtual", flow: "", cap: "2", sec: "", vflow: 8 } },
     quality: { stage: 0, anim: "normal" },
-    shirt: null
+    shirt: null,
+    cmpCodes: [], ageReflect: true
   };
   function resetObs() { state.obs = {}; }
   function currentApt() { return state.code ? findApt(state.code) : null; }
@@ -368,7 +382,8 @@
     if (hd.H <= 0) return new T.Color(0x64748b);
     return new T.Color().lerpColors(new T.Color(0x5b21b6), new T.Color(0xc4b5fd), Math.max(0, Math.min(1, hd.t)));
   }
-  function buildOne(m, hyd, isMain, titleText) {
+  // lite=true: 단지 비교 3D용 간단 라벨 모드(제목·물줄기·수질만, 가상 조건 안내 라벨 생략)
+  function buildOne(m, hyd, isMain, titleText, lite) {
     var g = new T.Group();
     var N = m.floors, mode = dispMode(m), W = 5, Dp = 3.2, rx = -1.95, i;
     var refs = { slabs: [], rotor: null, flow: null, spray: null, tank: null };
@@ -444,25 +459,33 @@
     }
 
     // 라벨
-    if (titleText) { var tl = labelSprite(titleText, { fs: 44, bg: "rgba(180,83,9,0.92)", scale: 0.0105 }); tl.position.set(0, N + 3.0, 0); g.add(tl); }
-    var flLabel = labelSprite((isMain ? "선택 " : "") + m.floor + "층", { fs: 36, bg: "rgba(180,83,9,0.92)", scale: 0.011 }); flLabel.position.set(W / 2 + 1.15, m.floor - 0.35, 0); g.add(flLabel);
-    if (isMain) {
-      var wj = jetInfo[m.floor - 1];
-      var jtxt = (wj && wj.r > 0) ? ("물줄기 세기(상대) " + Math.round(wj.r * 100) + "%\n√(H" + m.floor + "층 / H1층) · 가상 시각화") : "물줄기 없음\n(가상 계산상 공급 불가)";
-      var jl = labelSprite(jtxt, { fs: 27, scale: 0.0092, bg: (wj && wj.r > 0) ? "rgba(8,47,73,0.92)" : "rgba(71,85,105,0.92)", border: (wj && wj.r > 0) ? "#38bdf8" : "#94a3b8" });
-      jl.position.set(W / 2 + 1.7, m.floor - 1.1, 0); g.add(jl);
+    if (lite) {
+      if (titleText) { var tl0 = labelSprite(titleText, { fs: 34, bg: "rgba(8,47,73,0.94)", border: "#38bdf8", scale: 0.0098 }); tl0.position.set(0, N + 2.7, 0); g.add(tl0); }
+      var wjl = jetInfo[m.floor - 1];
+      var jtxt0 = (wjl && wjl.r > 0) ? ("물줄기 세기(상대) " + Math.round(wjl.r * 100) + "% · " + tierOf(wjl.r, hyd.sel.H).word + "\n√(H" + m.floor + "층/H1층) · 가상 조건") : "물줄기 없음\n(가상 계산상 공급 불가)";
+      var jl0 = labelSprite(jtxt0, { fs: 26, scale: 0.0088, bg: (wjl && wjl.r > 0) ? "rgba(8,47,73,0.92)" : "rgba(71,85,105,0.92)", border: (wjl && wjl.r > 0) ? "#38bdf8" : "#94a3b8" });
+      jl0.position.set(0, N + 1.15, 0); g.add(jl0);
+    } else {
+      if (titleText) { var tl = labelSprite(titleText, { fs: 44, bg: "rgba(180,83,9,0.92)", scale: 0.0105 }); tl.position.set(0, N + 3.0, 0); g.add(tl); }
+      var flLabel = labelSprite((isMain ? "선택 " : "") + m.floor + "층", { fs: 36, bg: "rgba(180,83,9,0.92)", scale: 0.011 }); flLabel.position.set(W / 2 + 1.15, m.floor - 0.35, 0); g.add(flLabel);
+      if (isMain) {
+        var wj = jetInfo[m.floor - 1];
+        var jtxt = (wj && wj.r > 0) ? ("물줄기 세기(상대) " + Math.round(wj.r * 100) + "%\n√(H" + m.floor + "층 / H1층) · 가상 시각화") : "물줄기 없음\n(가상 계산상 공급 불가)";
+        var jl = labelSprite(jtxt, { fs: 27, scale: 0.0092, bg: (wj && wj.r > 0) ? "rgba(8,47,73,0.92)" : "rgba(71,85,105,0.92)", border: (wj && wj.r > 0) ? "#38bdf8" : "#94a3b8" });
+        jl.position.set(W / 2 + 1.7, m.floor - 1.1, 0); g.add(jl);
+      }
+      var topLabel = labelSprite("최고 " + N + "층\n(가상 설정)", { fs: 32, scale: 0.0105 }); topLabel.position.set(W / 2 + 1.35, N + 0.45, 0); g.add(topLabel);
+      var modeLbl = labelSprite("급수방식: " + modeText(m), { fs: 34, scale: 0.011, bg: "rgba(76,29,149,0.92)" }); modeLbl.position.set(0, -0.95, 0); g.add(modeLbl);
+      if (mode === "booster" || mode === "elevated") {
+        var pl = labelSprite(m.pumpState === "stop" ? "펌프 정지(가상)" : m.pumpState === "degraded" ? "펌프 성능 저하(가상)" : m.pumpState === "standby" ? "예비펌프 작동(가상)" : "가압펌프 작동(가상)", { fs: 30, scale: 0.0105, bg: "rgba(76,29,149,0.92)" });
+        pl.position.set(rx - 1.5, 1.75, 0); g.add(pl);
+      }
+      if (mode === "elevated") { var tkl = labelSprite("옥상 물탱크(가상)", { fs: 32, scale: 0.0105, bg: "rgba(76,29,149,0.92)" }); tkl.position.set(0, N + 2.15, 0); g.add(tkl); }
+      var sl = labelSprite("공급관(가상)", { fs: 30, scale: 0.0105 }); sl.position.set(rx - 2.7, 1.05, 0); g.add(sl);
     }
-    var topLabel = labelSprite("최고 " + N + "층\n(가상 설정)", { fs: 32, scale: 0.0105 }); topLabel.position.set(W / 2 + 1.35, N + 0.45, 0); g.add(topLabel);
-    var modeLbl = labelSprite("급수방식: " + modeText(m), { fs: 34, scale: 0.011, bg: "rgba(76,29,149,0.92)" }); modeLbl.position.set(0, -0.95, 0); g.add(modeLbl);
-    if (mode === "booster" || mode === "elevated") {
-      var pl = labelSprite(m.pumpState === "stop" ? "펌프 정지(가상)" : m.pumpState === "degraded" ? "펌프 성능 저하(가상)" : m.pumpState === "standby" ? "예비펌프 작동(가상)" : "가압펌프 작동(가상)", { fs: 30, scale: 0.0105, bg: "rgba(76,29,149,0.92)" });
-      pl.position.set(rx - 1.5, 1.75, 0); g.add(pl);
-    }
-    if (mode === "elevated") { var tkl = labelSprite("옥상 물탱크(가상)", { fs: 32, scale: 0.0105, bg: "rgba(76,29,149,0.92)" }); tkl.position.set(0, N + 2.15, 0); g.add(tkl); }
-    var sl = labelSprite("공급관(가상)", { fs: 30, scale: 0.0105 }); sl.position.set(rx - 2.7, 1.05, 0); g.add(sl);
 
-    // 물 흐름 파티클(입상관) + 층별 수도꼭지 물줄기
-    if (isMain && m.flow) {
+    // 물 흐름 파티클(입상관) + 층별 수도꼭지 물줄기 (비교 모드 lite에서도 물줄기 표시)
+    if ((isMain || lite) && m.flow) {
       var fl = pointsCloud(130, 0x7dd3fc, 0.15); fl.top = topY; fl.down = (mode === "elevated");
       for (var pi = 0; pi < fl.count; pi++) { fl.arr[pi * 3] = rx + (Math.random() - 0.5) * 0.1; fl.arr[pi * 3 + 2] = (Math.random() - 0.5) * 0.1; }
       g.add(fl.pts); refs.flow = fl;
@@ -567,9 +590,9 @@
     if (head) {
       head.innerHTML = ''
         + '<div class="s3hd"><div><h1>AI 물관리 추론 · 3D 시뮬레이션</h1>'
-        + '<p class="sub">국내 실제 민원·조사 사례(CASE 01~06)에서 도출한 IF/THEN 규칙으로 <b>수압·수질 원인 후보</b>를 추론합니다. '
-        + '3D 화면은 <b>단지를 선택했을 때 각 층 수도꼭지로 물이 나오는 모습</b>을 가상 조건으로 보여주고, 추론 과정은 3D가 아닌 <b>2D 도식</b>으로 정리합니다. '
-        + '공개정보에 없는 값은 임의로 만들지 않고 보라색 <b>가상 설정</b>으로 표시하며, 실제 단지의 수압·수질을 예측하지 않습니다.</p></div>'
+        + '<p class="sub"><b>내 단지를 선택하고 우리 집 층수를 고르면</b> 각 층 수도꼭지로 물이 나오는 모습(3D)과 <b>물이 잘 나오는지(상대)</b>를 바로 보여줍니다. '
+        + '원인 후보 추론(국내 실제 사례 CASE 01~06의 IF/THEN 규칙)은 3D가 아닌 <b>2D 도식</b>으로 정리하고, 관측 조건 입력은 필요할 때만 쓰는 선택 항목입니다. '
+        + '공개정보에 없는 값(최고층·급수방식·배관 상태)은 임의로 만들지 않고 보라색 <b>가상 설정</b>으로 표시하며, 실제 단지의 수압·수질을 측정·예측하지 않습니다.</p></div>'
         + '<div class="s3pick"><input id="s3q" placeholder="단지명·지역명 검색 (예: 율량현대산업개발, 등촌동)" autocomplete="off"><button class="btn primary" id="s3go">검색</button><div class="s3res" id="s3res"></div></div></div>'
         + '<div class="s3quick">빠른 선택(사용자 예시 단지): <button data-code="A36082012">율량현대산업개발(청주)</button><button data-code="A36784101">대원칸타빌2차(청주)</button><button data-code="A36009002">영운한진신세대(청주)</button>'
         + '<span class="s3muted">※ 세 단지의 최고층·급수방식은 공개 DB에 없어 3D에서 가상 설정으로 시작합니다.</span></div>'
@@ -582,7 +605,8 @@
         + '<button data-st="infer">② 수압 추론 도식 (2D)</button>'
         + '<button data-st="shower">③ 샤워기 물줄기 체험</button>'
         + '<button data-st="quality">④ 수질 경로 3D</button>'
-        + '<button data-st="case">⑤ 사례·검증</button>';
+        + '<button data-st="compare">⑤ 단지 비교 3D</button>'
+        + '<button data-st="case">⑥ 사례·검증</button>';
     }
     // ---- build view
     $("#sv-build").innerHTML = ''
@@ -594,18 +618,26 @@
       + '<button class="btn sm" id="bZoom">선택 층 확대</button><button class="btn sm" id="bCmp">변경 전후 비교</button><button class="btn sm" id="bRot">자동 회전</button><button class="btn sm" id="bView">시점 초기화</button>'
       + '</div><div class="s3legend" id="s3-legend"></div></div>'
       + '<div class="s3side">'
+      + '<div class="s3card" id="s3-me"><div class="s3ct">내 단지 · 우리 집 층 물 나오는지 확인 ' + badge("inf", "근거 기반 추론") + '</div>'
+      + '<div class="s3note">① 위에서 <b>단지 검색·선택</b> → ② <b>우리 집 층수</b> 선택 → ③ 물이 잘 나오는지 결과를 보여줍니다. (관측 조건을 직접 입력하지 않아도 됩니다)</div>'
+      + '<div id="s3-meapt"></div>'
+      + rangeRow("rFloor", "우리 집 층수", 1, 15, 1)
+      + '<div class="s3r"><label for="bAge">단지 연식 반영</label><select id="bAge"><option value="1">켬 — 사용승인 경과연수로 배관 거칠기 가정(가상)</option><option value="0">끔 — 모든 단지 동일 ε=0.05mm</option></select></div>'
+      + '<div id="s3-verdict"></div>'
+      + '</div>'
       + '<div class="s3card" id="s3-pub"></div>'
-      + '<div class="s3card"><div class="s3ct">체험 조건 ' + badge("sim") + '</div>'
+      + '<div class="s3card"><details class="s3adv"><summary>고급: 가상 조건 직접 바꾸기 (기본값 사용 권장)</summary>'
+      + '<div class="s3note">공개 DB에 없는 값(최고층·급수방식·관경·동시사용·펌프)은 모두 <b>가상 설정</b>입니다. 바꾸면 결과가 달라집니다.</div>'
       + rangeRow("rFloors", "건물 최고층(가상)", 5, 30, 1)
       + '<div class="s3r"><label for="selMode">급수방식</label><select id="selMode"><option value="unknown">미확인 → 가상 예시: 부스터</option><option value="booster">부스터(가압펌프) — 가상</option><option value="elevated">고가수조(옥상 물탱크) — 가상</option><option value="direct">직결급수 — 가상</option></select></div>'
-      + rangeRow("rFloor", "선택 세대 층수", 1, 15, 1)
       + rangeRow("rUsers", "동시 사용 세대 수(가상)", 1, 30, 1)
       + rangeRow("rDia", "배관 관경(가상, mm)", 15, 100, 5)
       + rangeRow("rPump", "펌프 양정(가상, m)", 0, 80, 1)
       + '<div class="s3r"><label for="selPump">펌프 상태</label><select id="selPump"><option value="normal">정상(가상)</option><option value="degraded">성능 저하(가상)</option><option value="stop">정지(가상)</option><option value="standby">예비펌프 작동(가상)</option></select></div>'
       + '<div class="s3r"><label for="selSupply">공급압력 입력</label><select id="selSupply"><option value="unset">미입력(절대 수압 비표시)</option><option value="virtual">가상 설정(절대 수압 비표시)</option><option value="measured">실측 입력(절대 수압 표시)</option></select></div>'
       + rangeRow("rSupply", "공급수두(계량기 입구)", 5, 80, 1)
-      + '<div class="s3acts"><button class="btn sm" id="btnPreset1">울산 사례 조건 프리셋(가상)</button><button class="btn sm" id="btnReset3">초기화</button><button class="btn sm primary" id="btnToInfer">추론 도식 보기</button><button class="btn sm" id="btnToCase">사례 보기</button></div>'
+      + '</details>'
+      + '<div class="s3acts"><button class="btn sm" id="btnPreset1">울산 사례 조건 프리셋(가상)</button><button class="btn sm" id="btnReset3">초기화</button><button class="btn sm primary" id="btnToInfer">원인 추론 도식 보기</button><button class="btn sm" id="btnToCase">사례 보기</button></div>'
       + '</div>'
       + '<div class="s3card" id="s3-hyd"></div>'
       + '</div></div>'
@@ -619,7 +651,7 @@
       + '<div class="s3card s3d2card"><div class="s3ct">수압 추론 도식 ' + badge("inf", "근거 기반 추론") + ' <span class="s3muted">— 3D가 아닌 2D 도식입니다</span></div><div id="s3-diagram"></div>'
       + '<div class="s3note">규칙 카드를 클릭하면 오른쪽에서 IF/THEN 조건과 근거 사례를 볼 수 있습니다. 보라색 = 가상 설정 · 파랑 = 공개정보 · 주황 = 근거 기반 추론(원인 후보)이며 확률이 아닙니다.</div></div>'
       + '<div class="s3side">'
-      + '<div class="s3card"><div class="s3ct">관측 조건 입력 ' + badge("user") + '</div><div class="s3note">직접 확인한 사실만 예/아니오로 선택하세요. 모르는 항목은 <b>미확인</b>으로 두면 규칙이 자동으로 <b>판단 보류</b> 처리됩니다. (여기서 선택한 값은 이 화면의 추론에만 쓰입니다)</div><div id="s3-obs"></div></div>'
+      + '<div class="s3card"><div class="s3ct">관측 조건 입력 (선택) ' + badge("user") + '</div><div class="s3note">① 탭에서 <b>단지·층만 고르면</b> 물 나오는 정도(가상 조건 기준)는 바로 확인됩니다. 이 화면은 원인 후보를 좁히고 싶을 때만 사용하세요. 직접 확인한 사실만 예/아니오로 선택하고, 모르는 항목은 <b>미확인</b>으로 두면 규칙이 자동으로 <b>판단 보류</b> 처리됩니다.</div><div id="s3-obs"></div></div>'
       + '<div class="s3card"><div class="s3ct">규칙 선택</div><div class="s3rulebtns" id="s3-rulebtns"></div><div id="s3-rule-detail"></div></div>'
       + '</div></div>'
       + '<div class="panel" id="s3-ai" style="margin-top:14px"></div>' + d4legend();
@@ -652,6 +684,43 @@
       + '<div class="s3note">실제 오염물질 농도와 물의 색을 임의로 연결하지 않습니다. 물(파랑)과 가상 입자(회색)는 별개이며, 입자는 <b>교육용 시각화</b>입니다.</div>'
       + '</div><div class="s3card" id="s3-qinfo"></div></div></div>';
 
+    // ---- compare view (⑤ 단지 비교 3D: 물줄기 + 수질 지표 비교)
+    $("#sv-compare").innerHTML = ''
+      + '<div class="s3grid">'
+      + '<div class="s3cw"><div class="s3canvas" id="cv-compare"></div>'
+      + '<div class="s3hint">드래그: 360° 회전 · 휠: 확대/축소 · 건물마다 층별 수도꼭지 물줄기(굵기 = √(H층/H1층) 상대 세기, 가상) · 파란 라벨 = 시도 정수장 평균 수질(공식, 단지 수질 아님)</div>'
+      + '<div class="s3tools"><button class="btn sm" id="cRot">자동 회전</button><button class="btn sm" id="cView">시점 초기화</button></div>'
+      + '<div class="s3legend" id="s3-legend-cmp"></div></div>'
+      + '<div class="s3side">'
+      + '<div class="s3card"><div class="s3ct">비교할 단지 (최대 3개) ' + badge("off") + '</div>'
+      + '<div class="s3pick" style="margin-bottom:8px"><input id="cQ" placeholder="단지명·지역명 검색 후 추가" autocomplete="off"><button class="btn primary" id="cGo">추가</button><div class="s3res" id="cRes"></div></div>'
+      + '<div class="s3quick">예시(시도 정수장 수질 자료가 있는 지역): <button data-code="A46377908">수내푸른마을(경기)</button><button data-code="A36784101">대원칸타빌2차(충북)</button><button data-code="A50013011">오치주공2단지(광주)</button><button data-code="A22093811">세경3차(강원)</button></div>'
+      + '<div id="cChips"></div>'
+      + '<div class="s3acts"><button class="btn sm" id="cFrom2d">2D 비교함에서 가져오기</button><button class="btn sm" id="cClear">비우기</button></div>'
+      + '</div>'
+      + '<div class="s3card"><div class="s3ct">우리 집 층수 · 연식 반영 ' + badge("sim") + '</div>'
+      + '<div class="s3note">비교할 단지를 고르고 <b>같은 층수</b>를 선택하면, 각 단지의 물줄기 세기(상대)와 수질 지표를 나란히 비교합니다.</div>'
+      + rangeRow("cFloor", "비교할 세대 층수", 1, 15, 1)
+      + '<div class="s3r"><label for="cAge">연식 반영(가상)</label><select id="cAge"><option value="1">켬 — 경과연수로 배관 거칠기 가정</option><option value="0">끔 — 모든 단지 동일 ε=0.05mm</option></select></div>'
+      + '<div class="s3note" id="cAgeNote"></div>'
+      + '<details class="s3adv"><summary>고급: 공통 가상 조건 바꾸기 (기본값 사용 권장)</summary>'
+      + '<div class="s3note">모든 비교 단지에 <b>같은 가상 조건</b>을 적용합니다. 공개 DB에 급수방식·최고층이 없어 실제 값이 아닙니다(① 탭과 같은 조건 공유).</div>'
+      + rangeRow("cFloors", "건물 최고층(가상)", 5, 30, 1)
+      + '<div class="s3r"><label for="cMode">급수방식</label><select id="cMode"><option value="unknown">미확인 → 가상 예시: 부스터</option><option value="booster">부스터(가압펌프) — 가상</option><option value="elevated">고가수조(옥상 물탱크) — 가상</option><option value="direct">직결급수 — 가상</option></select></div>'
+      + rangeRow("cUsers", "동시 사용 세대 수(가상)", 1, 30, 1)
+      + rangeRow("cDia", "배관 관경(가상, mm)", 15, 100, 5)
+      + rangeRow("cPump", "펌프 양정(가상, m)", 0, 80, 1)
+      + '<div class="s3r"><label for="cSupply">공급압력 입력</label><select id="cSupply"><option value="unset">미입력(절대 수압 비표시)</option><option value="virtual">가상 설정(절대 수압 비표시)</option><option value="measured">실측 입력(절대 수압 표시)</option></select></div>'
+      + rangeRow("cSupplyV", "공급수두(계량기 입구)", 5, 80, 1)
+      + '</details>'
+      + '</div>'
+      + '<div class="s3card" id="cSummary"></div>'
+      + '</div></div>'
+      + '<div class="panel" id="cTable" style="margin-top:14px"></div>'
+      + '<div class="note s3disc"><b>해당 모델은 실제 단지의 공개된 급수방식과 건물 특성을 반영한 가상 구조도입니다. 실제 내부 배관 배치 및 설비 상태와 차이가 있을 수 있습니다.</b> '
+      + '물줄기 세기는 모든 단지에 같은 가상 조건을 적용한 <b>상대 지표</b>이며 실제 수압·유량 측정값이 아닙니다. 단지별 수질 측정값은 확보하지 못해(미확보) 수질 항목은 <b>시도 정수장 평균(공식)</b>만 비교합니다.</div>'
+      + d4legend();
+
     // ---- case view
     $("#sv-case").innerHTML = renderCaseTab();
   }
@@ -676,9 +745,34 @@
       + '<div><span>지역 단수·동파</span><b class="na">미확보</b></div></div>'
       + '<div class="s3note">K-apt 공개 자료이며, 기록 없음이 공사·점검 없음을 뜻하지 않습니다.</div>';
   }
+  // '내 단지 물 나오는지' 요약 카드 (단지 선택 + 층 선택 → 결과). 실제 수압 측정값 아님.
+  function refreshVerdict(hyd, eps) {
+    var box = $("#s3-verdict"); if (!box) return;
+    var m = state.model, a = currentApt(), sel = hyd.sel, f1 = hyd.floors[0];
+    var jr = (f1.H > 1e-6 && sel.H > 0) ? Math.min(1, Math.sqrt(sel.H / f1.H)) : 0;
+    var t = tierOf(jr, sel.H), ag = a ? ageOf(a) : null;
+    var apt = $("#s3-meapt");
+    if (apt) {
+      apt.innerHTML = a
+        ? '<div class="s3meapt on"><span>선택 단지</span><b>' + esc(a[I.NAME]) + '</b><small>' + esc(a[I.SIDO] + ' ' + a[I.SGG]) + ' · ' + (a[I.USE] ? esc(a[I.USE]) + ' 승인 (' + ag + '년 경과)' : '사용승인 미확인') + (a[I.HH] ? ' · ' + fmt(a[I.HH]) + '세대' : '') + ' · <b>공식정보</b></small></div>'
+        : '<div class="s3meapt"><span>선택 단지 없음</span><b>위에서 단지를 검색·선택하세요</b><small>단지 없이도 가상 조건 결과는 표시됩니다.</small></div>';
+    }
+    var h = '<div class="s3vd ' + t.cls + '"><div class="k">' + m.floor + '층 · 물 나오는 정도(상대)</div><div class="w">' + t.word + '</div>'
+      + '<div class="p"><b>' + (jr > 0 ? Math.round(jr * 100) : 0) + '%</b> <span>1층 물줄기 대비 √(H' + m.floor + '층 ÷ H1층)</span></div>'
+      + s3bar(jr * 100, t.cls) + '</div>';
+    h += '<div class="s3mini">'
+      + '<div><span>적용한 가상 조건</span><b>최고 ' + m.floors + '층 · ' + modeText(m) + ' · 관경 ' + m.dPipe + 'mm' + (dispMode(m) === "booster" ? ' · 펌프 ' + m.pumpHead + 'm' : '') + ' · 동시사용 ' + m.users + '세대</b></div>'
+      + '<div><span>배관 거칠기 ε(가상)</span><b>' + n2(eps) + ' mm' + ((state.ageReflect && a && ag !== null) ? ' (경과 ' + ag + '년 반영)' : ' (기본값)') + '</b></div>'
+      + '</div>';
+    if (!a) h += '<div class="s3note">단지를 선택하면 사용승인 경과연수에 따른 배관 거칠기 가정(가상)이 결과에 반영됩니다.</div>';
+    h += '<div class="s3note"><b>실제 이 단지의 수압·유량을 측정한 값이 아닙니다.</b> 공개 DB에 급수방식·최고층·배관 상태가 없어 모든 단지에 같은 가상 조건을 적용하고, 경과연수만 거칠기 가정(가상)으로 반영한 <b>상대 결과</b>입니다. 현장 측정 없이는 실제 물 나오는 정도를 단정할 수 없습니다.</div>';
+    box.innerHTML = h;
+  }
   function refreshHyd() {
     var el = $("#s3-hyd"); if (!el) return;
-    var m = state.model, hyd = computeAll(m), base = computeAll(state.baseline);
+    var m = state.model, eps = curEps(), a = currentApt();
+    var hyd = computeAll(m, eps), base = computeAll(state.baseline, eps);
+    refreshVerdict(hyd, eps);
     var sel = hyd.sel, bsel = base.sel, fl = m.floor;
     var dH = sel.H - bsel.H;
     var f1 = hyd.floors[0], rel1 = sel.H - f1.H;
@@ -704,7 +798,8 @@
     h += '<div class="s3formula">가용수두 = 공급수두 + 펌프양정 − 높이차 − 배관 마찰손실(Darcy-Weisbach) − 국부손실<br>'
       + '현재 계산: ' + (sel.mode === "elevated" ? '탱크 수면 높이 ' + n1(sel.Hsrc) + ' m − 높이 ' + n1(sel.z) + ' m − h<sub>f</sub> ' + n2(sel.hf) + ' − h<sub>m</sub> ' + n2(sel.hm) : '공급 ' + n1(supplyOf(m)) + ' m' + (m.supplyMode === "unset" ? '(미입력→내부 기준)' : '') + ' + 펌프 ' + n1(sel.mode === "booster" ? m.pumpHead * pumpFactor(m.pumpState) : 0) + ' m − 높이 ' + n1(sel.z) + ' m − h<sub>f</sub> ' + n2(sel.hf) + ' − h<sub>m</sub> ' + n2(sel.hm)) + '</div>';
     if (sel.H <= 0) h += '<div class="s3warn">가상 조건에서 계산된 가용수두가 0 이하입니다(공급 불가로 표시). 실제 값이 아닌 가상 설정 결과입니다.</div>';
-    h += '<div class="s3note">가정(모두 가상 설정): 층고 2.8 m, 세대당 동시 사용 유량 8 L/min, 국부손실계수 K=1.5, 수평 배관 8 m, 관 거칠기 0.05 mm. 펌프 성능 저하는 양정 50%로 가정.</div>';
+    h += '<div class="s3note">가정(모두 가상 설정): 층고 2.8 m, 세대당 동시 사용 유량 8 L/min, 국부손실계수 K=1.5, 수평 배관 8 m, 관 거칠기 <b>' + n2(eps) + ' mm</b>'
+      + ((state.ageReflect && a) ? ' (사용승인 경과연수 반영 가상: ε = 0.05 + 0.01 × 연수, 최대 0.35)' : ' (기본값)') + '. 펌프 성능 저하는 양정 50%로 가정.</div>';
     el.innerHTML = h;
   }
   function syncBuild() {
@@ -718,6 +813,7 @@
     $("#rPump").value = m.pumpHead; $("#v_rPump").textContent = m.pumpHead + " m";
     $("#rSupply").value = m.supplyVal; $("#v_rSupply").textContent = m.supplyVal + " m (" + n1(kpa(m.supplyVal)) + " kPa)";
     set("#selMode", m.mode); set("#selPump", m.pumpState); set("#selSupply", m.supplyMode);
+    set("#bAge", state.ageReflect ? "1" : "0");
     var dp = dispMode(m);
     $("#rPump").disabled = dp !== "booster"; $("#selPump").disabled = dp === "direct";
     $("#rSupply").disabled = m.supplyMode === "unset" || dp === "elevated";
@@ -881,7 +977,8 @@
       if (v.root) { v.scene.remove(v.root); disposeObj(v.root); v.root = null; }
       var m = state.model;
       var root = new T.Group(); v.root = root; v.scene.add(root);
-      var hydCur = computeAll(m), hydBase = computeAll(state.baseline);
+      var eps = curEps();
+      var hydCur = computeAll(m, eps), hydBase = computeAll(state.baseline, eps);
       var offset = m.compare ? 4.9 : 0;
       if (m.compare) { var b = buildOne(state.baseline, hydBase, false, "변경 전 (기준 조건)"); b.group.position.x = -offset; root.add(b.group); }
       var c = buildOne(m, hydCur, true, m.compare ? "현재 조건" : ""); c.group.position.x = offset; root.add(c.group);
@@ -894,7 +991,7 @@
       v.orbit.apply(v.camera, state.model.autoRotate);
       var refs = v.cur; if (!refs) return;
       if (refs.rotor) refs.rotor.rotation.z += dt * 7 * pumpFactor(state.model.pumpState);
-      var sel = computeAll(state.model).sel;
+      var sel = computeAll(state.model, curEps()).sel;
       var sp = Math.max(0.4, Math.min(4, sel.v * 2.2));
       updateFlow(refs, dt, time, sp);
     };
@@ -1124,6 +1221,164 @@
   }
 
   /* =====================================================================
+     10-b. ⑤ 단지 비교 3D (물줄기 세기 + 시도 정수장 평균 수질 + 공개 기록)
+     ===================================================================== */
+  function cmpMetrics() {
+    var m = state.model;
+    return state.cmpCodes.map(function (code) {
+      var a = findApt(code); if (!a) return null;
+      var age = ageOf(a), eps = state.ageReflect ? epsForAge(age) : 0.05;
+      var hyd = computeAll(m, eps);
+      var f1 = hyd.floors[0].H, sel = hyd.sel;
+      var jr = (f1 > 1e-6 && sel.H > 0) ? Math.min(1, Math.sqrt(sel.H / f1)) : 0;
+      var d = HIST.by[code] || null;
+      return { code: code, a: a, age: age, eps: eps, hyd: hyd, jr: jr, d: d, wq: wqOfSido(a),
+        cc: function (name) { var i = HIST.cats.indexOf(name); return (d && i >= 0) ? (d.c[i] || 0) : 0; } };
+    }).filter(Boolean);
+  }
+  function cmpSave() { try { localStorage.setItem("wlc3_cmp3d", JSON.stringify(state.cmpCodes)); } catch (e) {} }
+  function cmpAdd(code) {
+    if (!findApt(code)) return;
+    if (state.cmpCodes.indexOf(code) >= 0) return;
+    if (state.cmpCodes.length >= 3) { alert("비교는 최대 3개 단지까지 가능합니다."); return; }
+    state.cmpCodes.push(code); cmpSave(); refreshCompare();
+  }
+  function cmpRemove(code) { state.cmpCodes = state.cmpCodes.filter(function (c) { return c !== code; }); cmpSave(); refreshCompare(); }
+  function refreshCompare() {
+    syncCompare(); renderCompareUI();
+    if (VIEWS.compare && VIEWS.compare.ready) VIEWS.compare.rebuild();
+  }
+  function syncCompare() {
+    var m = state.model, e;
+    e = $("#cFloors"); if (e) { e.value = m.floors; var v1 = $("#v_cFloors"); if (v1) v1.textContent = m.floors + "층"; }
+    e = $("#cFloor"); if (e) { e.max = m.floors; e.value = m.floor; var v2 = $("#v_cFloor"); if (v2) v2.textContent = m.floor + "층"; }
+    e = $("#cUsers"); if (e) { e.value = m.users; var v3 = $("#v_cUsers"); if (v3) v3.textContent = m.users + "세대"; }
+    e = $("#cDia"); if (e) { e.value = m.dPipe; var v4 = $("#v_cDia"); if (v4) v4.textContent = m.dPipe + " mm"; }
+    e = $("#cPump"); if (e) { e.value = m.pumpHead; var v5 = $("#v_cPump"); if (v5) v5.textContent = m.pumpHead + " m"; }
+    e = $("#cSupplyV"); if (e) { e.value = m.supplyVal; var v6 = $("#v_cSupplyV"); if (v6) v6.textContent = m.supplyVal + " m (" + n1(kpa(m.supplyVal)) + " kPa)"; }
+    e = $("#cMode"); if (e) e.value = m.mode;
+    e = $("#cSupply"); if (e) e.value = m.supplyMode;
+    e = $("#cAge"); if (e) e.value = state.ageReflect ? "1" : "0";
+    var dp = dispMode(m);
+    if ($("#cPump")) $("#cPump").disabled = dp !== "booster";
+    if ($("#cSupplyV")) $("#cSupplyV").disabled = m.supplyMode === "unset" || dp === "elevated";
+  }
+  function s3bar(pct, cls) { return '<div class="s3bar"><i class="' + (cls || "") + '" style="width:' + Math.max(0, Math.min(100, pct)) + '%"></i></div>'; }
+  function renderCompareUI() {
+    var chips = $("#cChips"); if (!chips) return;
+    var ms = cmpMetrics();
+    chips.innerHTML = ms.length
+      ? ms.map(function (x) { return '<div class="s3chip"><b>' + esc(x.a[I.NAME]) + '</b> <small>' + esc(x.a[I.SIDO] + " " + x.a[I.SGG]) + '</small><button data-rmcode="' + esc(x.code) + '" title="비교에서 빼기">✕</button></div>'; }).join("")
+      : '<div class="s3note">비교할 단지를 1~3개 선택하세요. 검색해서 추가하거나 예시 버튼을 누르면 3D에 나란히 표시됩니다.</div>';
+    $$("#cChips [data-rmcode]").forEach(function (b) { b.onclick = function () { cmpRemove(b.getAttribute("data-rmcode")); }; });
+
+    var an = $("#cAgeNote");
+    if (an) an.innerHTML = state.ageReflect
+      ? '연식 반영(가상): 배관 거칠기 ε(mm) = 0.05 + 0.01 × 경과연수 (최대 0.35). <b>사용승인일(공식)만 사용한 가상 가정</b>이며 실제 배관 상태가 아닙니다.'
+      : '연식 반영 꺼짐: 모든 단지에 같은 거칠기 ε = 0.05 mm(가상)를 적용하므로 물줄기 세기는 모든 단지가 같습니다.';
+
+    var lg = $("#s3-legend-cmp");
+    if (lg) lg.innerHTML = '<b>물줄기</b>: <i style="background:#7dd3fc"></i> 층별 수도꼭지(굵기 = √(H층/H1층), 가상) · <b>층 색</b>: <i style="background:#c4b5fd"></i> 수두 높음 → <i style="background:#5b21b6"></i> 낮음 · <i style="background:#64748b"></i> 공급 불가 · <b>파란 라벨</b>: 시도 정수장 평균 수질(공식, 단지 수질 아님)';
+
+    var sum = $("#cSummary");
+    if (sum) {
+      var h = '<div class="s3ct">비교 요약 ' + badge("sim") + '</div>';
+      if (!ms.length) h += '<div class="s3note">비교할 단지를 선택하면 여기에 물줄기 세기(상대)와 수질 지표가 정리됩니다.</div>';
+      else {
+        h += '<div class="s3mini">';
+        ms.forEach(function (x) {
+          var tw = tierOf(x.jr, x.hyd.sel.H);
+          h += '<div><span>' + esc(x.a[I.NAME]) + '</span><b>' + (x.jr > 0 ? n1(x.jr * 100) + '% · ' + tw.word : tw.word) + '</b></div>';
+        });
+        h += '</div>';
+        var jrs = ms.map(function (x) { return x.jr; });
+        var spread = Math.max.apply(null, jrs) - Math.min.apply(null, jrs);
+        h += '<div class="s3note">' + (spread < 0.0005
+          ? '<b>같은 가상 조건에서는 물줄기 세기가 단지 간 거의 같습니다(차이 ' + (spread * 100).toFixed(3) + '%p).</b> 공개 DB에 급수방식·최고층·배관 상태가 없어 단지별 실제 조건을 반영할 수 없기 때문입니다. 층수 슬라이더를 바꾸면 모든 단지가 함께 달라집니다.'
+          : state.model.floor + '층 물줄기 세기(상대): ' + ms.slice().sort(function (p, q) { return q.jr - p.jr; }).map(function (x) { return esc(x.a[I.NAME]) + ' ' + n1(x.jr * 100) + '% (' + tierOf(x.jr, x.hyd.sel.H).word + ')'; }).join(' / '))
+          + ' — 가상 조건 비교값이며 실제 수압이 아닙니다.</div>';
+        h += '<div class="s3mini">';
+        ms.forEach(function (x) {
+          h += '<div><span>시도 정수장 평균 · ' + esc(x.a[I.SIDO]) + '</span><b>' + (x.wq ? '탁도 ' + x.wq.avg.tb + ' NTU · 염소 ' + x.wq.avg.cl + ' mg/L · pH ' + x.wq.avg.ph : '<span class="na">자료 없음</span>') + '</b></div>';
+        });
+        h += '</div><div class="s3note">수질(오염도) 비교는 <b>시도 정수장 평균(공식, K-water 2025)</b>만 가능하며 <b>이 단지·수도꼭지 수질이 아닙니다</b>. 단지별 수질 측정값은 <b>미확보</b>입니다.</div>';
+      }
+      sum.innerHTML = h;
+    }
+    renderCompareTable(ms);
+  }
+  function renderCompareTable(ms) {
+    var el = $("#cTable"); if (!el) return;
+    var m = state.model;
+    if (!ms.length) { el.innerHTML = '<h3>단지 비교표</h3><div class="ph">비교할 단지를 선택하면 항목별 비교표가 표시됩니다.</div>'; return; }
+    var ths = ms.map(function (x) { return '<th>' + esc(x.a[I.NAME]) + '<br><small>' + esc(x.a[I.SIDO] + ' ' + x.a[I.SGG]) + '</small></th>'; }).join("");
+    var row = function (label, note, cells) { return '<tr><td>' + label + (note ? ' ' + note : '') + '</td>' + cells.map(function (c) { return '<td>' + c + '</td>'; }).join('') + '</tr>'; };
+    var maxTb = Math.max.apply(null, ms.map(function (x) { return x.wq ? x.wq.avg.tb : 0; }));
+    var h = '<h3>단지 비교표 — 물줄기(가상) · 수질(공식) · 공개 기록(공식)</h3><div class="ph">모든 단지에 같은 가상 조건을 적용했습니다. 수질은 시도 정수장 평균이며 단지 수질이 아닙니다. 공개 기록은 K-apt 입찰공고·수의계약 키워드 검색 결과(계약 단계)입니다.</div><div class="scrollx"><table class="tbl cmptbl"><thead><tr><th>항목</th>' + ths + '</tr></thead><tbody>';
+    h += row('사용승인 (경과연수)', badge("off"), ms.map(function (x) { return esc(x.a[I.USE] || "미확인") + (x.age !== null ? ' (' + x.age + '년)' : ''); }));
+    h += row('세대수 / 동수', badge("off"), ms.map(function (x) { return (x.a[I.HH] ? fmt(x.a[I.HH]) + '세대' : '미확인') + ' / ' + (x.a[I.DONG] ? x.a[I.DONG] + '개동' : '미확인'); }));
+    h += row('물줄기 세기(상대, ' + m.floor + '층) = √(H층/H1층)', badge("sim"), ms.map(function (x) { return x.jr > 0 ? '<b>' + n1(x.jr * 100) + '%</b> · ' + tierOf(x.jr, x.hyd.sel.H).word + s3bar(x.jr * 100, 'sim') : '<b class="na">' + tierOf(0, 0).word + '</b>'; }));
+    h += row('가상 계산 가용수두 (1층 대비 차이)', badge("sim"), ms.map(function (x) { var d = x.hyd.sel.H - x.hyd.floors[0].H; return '<b>' + (d >= 0 ? '+' : '') + n1(d) + ' m</b>'; }));
+    h += row('배관 거칠기 가정 ε', badge("sim"), ms.map(function (x) { return n2(x.eps) + ' mm' + ((state.ageReflect && x.age !== null) ? ' <span class="s3muted">(경과 ' + x.age + '년)</span>' : ''); }));
+    h += row('시도 정수장 평균 탁도 (2025)', badge("off"), ms.map(function (x) { return x.wq ? '<b>' + x.wq.avg.tb + ' NTU</b>' + s3bar(maxTb > 0 ? (x.wq.avg.tb / maxTb) * 100 : 0, 'off') : '<span class="d4 na">자료 없음</span>'; }));
+    h += row('시도 정수장 평균 잔류염소 (2025)', badge("off"), ms.map(function (x) { return x.wq ? '<b>' + x.wq.avg.cl + ' mg/L</b>' : '<span class="d4 na">자료 없음</span>'; }));
+    h += row('시도 정수장 평균 pH (2025)', badge("off"), ms.map(function (x) { return x.wq ? '<b>' + x.wq.avg.ph + '</b>' : '<span class="d4 na">자료 없음</span>'; }));
+    h += row('단지 수질(수도꼭지) 측정값', badge("na"), ms.map(function () { return '<span class="d4 na">미확보</span>'; }));
+    h += row('공개 기록: 저수조 / 급수펌프 / 누수', badge("off"), ms.map(function (x) { return x.d ? x.cc('저수조') + ' / ' + x.cc('급수펌프') + ' / ' + x.cc('누수') + '건' : '<span class="d4 na">기록 없음</span>'; }));
+    h += row('공개 기록: 급수배관 / 수질·세척 / 계량기·동파', badge("off"), ms.map(function (x) { return x.d ? x.cc('급수배관') + ' / ' + x.cc('수질·세척') + ' / ' + x.cc('계량기·동파') + '건' : '<span class="d4 na">기록 없음</span>'; }));
+    h += row('공개 기록 합계', badge("off"), ms.map(function (x) { return x.d ? '<b>' + fmt(x.d.n) + '건</b>' : '<span class="d4 na">기록 없음</span>'; }));
+    h += '</tbody></table></div>';
+    h += '<div class="s3note"><b>해석 주의</b>: ① 물줄기 세기는 모든 단지에 같은 가상 조건(최고층·급수방식·관경·동시사용·펌프)을 적용한 결과입니다. 단지별로 다른 공개자료는 사용승인 연수뿐이어서, "연식 반영(가상)"을 켜도 단지 간 차이는 매우 작습니다(같은 조건이면 사실상 동일). 실제 수압·유량 측정값이 아닙니다. '
+      + '② 수질은 <b>시도 정수장 평균(K-water 법정검사, 2025)</b>이며 해당 단지·수도꼭지 수질이 아니고, 단지별 수질 측정값은 <b>미확보</b>입니다. '
+      + '③ 공개 기록이 없거나 적다고 해서 점검·공사가 없었다는 뜻이 아니며, 기록이 많다고 수질이 나쁘다는 뜻도 아닙니다(계약·입찰 단계). '
+      + '④ 물줄기 세기·수질 수치는 참고용 공식·가상 값이며 어느 단지가 더 낫다고 순위를 단정하지 않습니다. ⑤ 단지별 실제 차이는 공개되지 않은 급수방식·최고층·관경·배관 상태에서 결정됩니다.</div>';
+    el.innerHTML = h;
+  }
+  function initCompareView() {
+    var v = makeView("cv-compare"); if (!v) return;
+    v.orbit = new MiniOrbit(v.host, { az: 0.5, el: 1.2, dist: 36, minDist: 12, maxDist: 160 });
+    v.root = null; v.list = []; v.lastN = 0;
+    v.rebuild = function () {
+      if (v.root) { v.scene.remove(v.root); disposeObj(v.root); v.root = null; }
+      var root = new T.Group(); v.root = root; v.scene.add(root);
+      v.list = [];
+      var m = state.model, ms = cmpMetrics(), n = ms.length;
+      if (!n) {
+        var hint = labelSprite("비교할 단지를 오른쪽에서 선택하세요\n(최대 3개 · 검색 또는 예시 버튼)", { fs: 34, bg: "rgba(8,47,73,0.92)", border: "#38bdf8", scale: 0.012 });
+        hint.position.set(0, 4, 0); root.add(hint);
+        return;
+      }
+      var span = 7.4;
+      ms.forEach(function (x, i) {
+        var mm = clone(m);
+        var hyd = computeAll(mm, state.ageReflect ? epsForAge(x.age) : 0.05);
+        var title = x.a[I.NAME] + "\n" + (x.a[I.USE] ? x.a[I.USE].slice(0, 4) + "년 승인" : "사용승인 미확인") + (x.age !== null ? " (" + x.age + "년 경과)" : "") + "\n" + (x.a[I.HH] ? fmt(x.a[I.HH]) + "세대 · " + (x.a[I.DONG] || "?") + "개동" : "세대수 미확인");
+        var d = buildOne(mm, hyd, false, title, true);
+        d.group.position.x = (i - (n - 1) / 2) * span;
+        root.add(d.group);
+        // 시도 정수장 평균 수질(공식) — 단지 수질 아님
+        var qtxt = x.wq ? ("시도 정수장 평균(2025)\n탁도 " + x.wq.avg.tb + " NTU · 잔류염소 " + x.wq.avg.cl + " mg/L\n※ 이 단지 수질 아님 · 단지 수질 미확보")
+                        : "시도 정수장 평균 자료 없음\n※ 단지 수질 미확보";
+        var ql = labelSprite(qtxt, { fs: 24, scale: 0.0082, bg: "rgba(29,78,216,0.92)", border: "#93c5fd" });
+        ql.position.set(0, -1.6, 0); d.group.add(ql);
+        v.list.push({ code: x.code, refs: d.refs, hyd: hyd });
+      });
+      v.orbit.target.set(0, m.floors * 0.5 + 0.3, 0);
+      if (v.lastN !== n) { v.lastN = n; v.orbit.dist = Math.max(30, 30 + (n - 1) * 4.5); }
+    };
+    v.update = function (dt, time) {
+      v.orbit.apply(v.camera, state.model.autoRotate);
+      for (var i = 0; i < v.list.length; i++) {
+        var b = v.list[i], refs = b.refs;
+        if (refs.rotor) refs.rotor.rotation.z += dt * 7 * pumpFactor(state.model.pumpState);
+        var sp = Math.max(0.4, Math.min(4, b.hyd.sel.v * 2.2));
+        updateFlow(refs, dt, time, sp);
+      }
+    };
+    v.ready = true; VIEWS.compare = v;
+  }
+
+  /* =====================================================================
      11. 사례·검증 탭
      ===================================================================== */
   function renderCaseTab() {
@@ -1178,8 +1433,13 @@
     syncObsInputs(); renderRuleButtons(); renderRuleDetail(); renderAI();
     if (VIEWS.build && VIEWS.build.ready) VIEWS.build.rebuild();
     renderInferDiagram();
+    refreshCompare();
   }
-  function onModelChange() { syncBuild(); refreshPub(); refreshHyd(); syncObsInputs(); renderRuleButtons(); renderRuleDetail(); renderAI(); renderInferDiagram(); if (VIEWS.build && VIEWS.build.ready) VIEWS.build.rebuild(); }
+  function onModelChange() {
+    syncBuild(); refreshPub(); refreshHyd(); syncObsInputs(); renderRuleButtons(); renderRuleDetail(); renderAI(); renderInferDiagram();
+    if (VIEWS.build && VIEWS.build.ready) VIEWS.build.rebuild();
+    refreshCompare();
+  }
 
   function bindBuildEvents() {
     $("#rFloors").oninput = function () { state.model.floors = +this.value; if (state.model.floor > state.model.floors) state.model.floor = state.model.floors; onModelChange(); };
@@ -1191,6 +1451,7 @@
     $("#selMode").onchange = function () { state.model.mode = this.value; onModelChange(); };
     $("#selPump").onchange = function () { state.model.pumpState = this.value; onModelChange(); };
     $("#selSupply").onchange = function () { state.model.supplyMode = this.value; onModelChange(); };
+    $("#bAge").onchange = function () { state.ageReflect = this.value === "1"; onModelChange(); };
     $("#bWall").onclick = function () { state.model.wallTransparent = !state.model.wallTransparent; onModelChange(); };
     $("#bPipe").onclick = function () { state.model.pipeHighlight = !state.model.pipeHighlight; onModelChange(); };
     $("#bFlow").onclick = function () { state.model.flow = !state.model.flow; onModelChange(); };
@@ -1249,34 +1510,79 @@
     };
     $("#s3go").onclick = doSearch;
     $("#s3q").onkeydown = function (e) { if (e.key === "Enter") doSearch(); };
-    $$(".s3quick button").forEach(function (b) { b.onclick = function () { open(b.getAttribute("data-code")); }; });
+    $$("#s3head .s3quick button").forEach(function (b) { b.onclick = function () { open(b.getAttribute("data-code")); }; });
     $$("#s3tabs button").forEach(function (b) { b.onclick = function () { showTab(b.getAttribute("data-st")); }; });
+  }
+  function bindCompareEvents() {
+    var el;
+    el = $("#cFloors"); if (el) el.oninput = function () { state.model.floors = +this.value; if (state.model.floor > state.model.floors) state.model.floor = state.model.floors; onModelChange(); };
+    el = $("#cFloor"); if (el) el.oninput = function () { state.model.floor = +this.value; onModelChange(); };
+    el = $("#cUsers"); if (el) el.oninput = function () { state.model.users = +this.value; onModelChange(); };
+    el = $("#cDia"); if (el) el.oninput = function () { state.model.dPipe = +this.value; onModelChange(); };
+    el = $("#cPump"); if (el) el.oninput = function () { state.model.pumpHead = +this.value; onModelChange(); };
+    el = $("#cSupplyV"); if (el) el.oninput = function () { state.model.supplyVal = +this.value; onModelChange(); };
+    el = $("#cMode"); if (el) el.onchange = function () { state.model.mode = this.value; onModelChange(); };
+    el = $("#cSupply"); if (el) el.onchange = function () { state.model.supplyMode = this.value; onModelChange(); };
+    el = $("#cAge"); if (el) el.onchange = function () { state.ageReflect = this.value === "1"; onModelChange(); };
+    var doSearch = function () {
+      var q = ($("#cQ").value || "").trim().toLowerCase(), res = $("#cRes");
+      if (!q) { res.innerHTML = '<div class="s3note">단지명·지역명을 입력하세요.</div>'; return; }
+      var out = [], i, a, hay;
+      for (i = 0; i < APT.length && out.length < 12; i++) {
+        a = APT[i]; hay = (a[I.NAME] + " " + a[I.SIDO] + " " + a[I.SGG] + " " + a[I.EMD] + " " + a[I.JIBUN] + " " + a[I.ROAD]).toLowerCase();
+        if (hay.indexOf(q) >= 0) out.push(a);
+      }
+      if (!out.length) { res.innerHTML = '<div class="s3note">검색 결과가 없습니다.</div>'; return; }
+      res.innerHTML = out.map(function (a) { return '<button data-addcode="' + esc(a[I.CODE]) + '">' + esc(a[I.NAME]) + ' <small>' + esc(a[I.SIDO] + " " + a[I.SGG] + " " + a[I.EMD]) + (a[I.HH] ? " · " + fmt(a[I.HH]) + "세대" : "") + '</small></button>'; }).join("");
+      $$("#cRes [data-addcode]").forEach(function (b) { b.onclick = function () { cmpAdd(b.getAttribute("data-addcode")); res.innerHTML = ""; $("#cQ").value = ""; }; });
+    };
+    el = $("#cGo"); if (el) el.onclick = doSearch;
+    el = $("#cQ"); if (el) el.onkeydown = function (e) { if (e.key === "Enter") doSearch(); };
+    $$("#sv-compare .s3quick button[data-code]").forEach(function (b) { b.onclick = function () { cmpAdd(b.getAttribute("data-code")); }; });
+    el = $("#cFrom2d"); if (el) el.onclick = function () {
+      var arr = [];
+      try { arr = JSON.parse(localStorage.getItem("wlc3_cmp") || "[]") || []; } catch (e) {}
+      if (!arr.length) { alert("2D 비교함이 비어 있습니다. 먼저 '단지 탐색'에서 비교함에 단지를 담아주세요."); return; }
+      var add = arr.filter(function (c) { return !!findApt(c) && state.cmpCodes.indexOf(c) < 0; }).slice(0, Math.max(0, 3 - state.cmpCodes.length));
+      if (!add.length) { alert("가져올 단지가 없거나 이미 3개를 채웠습니다."); return; }
+      state.cmpCodes = state.cmpCodes.concat(add).slice(0, 3); cmpSave(); refreshCompare();
+    };
+    el = $("#cClear"); if (el) el.onclick = function () { state.cmpCodes = []; cmpSave(); refreshCompare(); };
+    el = $("#cRot"); if (el) el.onclick = function () { state.model.autoRotate = !state.model.autoRotate; el.classList.toggle("on", state.model.autoRotate); };
+    el = $("#cView"); if (el) el.onclick = function () {
+      if (!VIEWS.compare || !VIEWS.compare.orbit) return;
+      var o = VIEWS.compare.orbit, m = state.model, n = state.cmpCodes.length;
+      o.az = o.az0; o.el = o.el0; o.dist = Math.max(30, 30 + Math.max(0, n - 1) * 4.5); o.target.set(0, m.floors * 0.5 + 0.3, 0);
+    };
   }
 
   /* =====================================================================
      13. 탭 / 외부 API
      ===================================================================== */
   function activateView(tab) {
-    // 3D 뷰는 build / shower / quality 만 사용. infer(수압 추론 도식)는 2D 도식(HTML)이며 3D 캔버스를 만들지 않는다.
-    ["build", "infer", "shower", "quality"].forEach(function (k) { var v = VIEWS[k]; if (v) v.active = (k === tab); });
+    // 3D 뷰는 build / shower / quality / compare 만 사용. infer(수압 추론 도식)는 2D 도식(HTML)이며 3D 캔버스를 만들지 않는다.
+    ["build", "infer", "shower", "quality", "compare"].forEach(function (k) { var v = VIEWS[k]; if (v) v.active = (k === tab); });
     if (tab === "build" && !VIEWS.build) initBuildView();
     if (tab === "shower" && !VIEWS.shower) initShowerView();
     if (tab === "quality" && !VIEWS.quality) initQualityView();
-    ["build", "infer", "shower", "quality"].forEach(function (k) { var v = VIEWS[k]; if (v) v.active = (k === tab); });
+    if (tab === "compare" && !VIEWS.compare) initCompareView();
+    ["build", "infer", "shower", "quality", "compare"].forEach(function (k) { var v = VIEWS[k]; if (v) v.active = (k === tab); });
     if (tab === "infer") renderInferDiagram();
     if (tab === "build" && VIEWS.build && VIEWS.build.ready) VIEWS.build.rebuild();
     if (tab === "shower" && VIEWS.shower && VIEWS.shower.ready) updateShower3DLabels();
     if (tab === "quality") { var qa = $("#qAnim"); if (qa) qa.value = state.quality.anim; refreshQualityUI(); }
+    if (tab === "compare" && VIEWS.compare && VIEWS.compare.ready) VIEWS.compare.rebuild();
   }
   function showTab(tab) {
     state.tab = tab;
     $$("#s3tabs button").forEach(function (b) { b.classList.toggle("on", b.getAttribute("data-st") === tab); });
-    ["build", "infer", "shower", "quality", "case"].forEach(function (k) { var el = document.getElementById("sv-" + k); if (el) el.classList.toggle("active", k === tab); });
+    ["build", "infer", "shower", "quality", "compare", "case"].forEach(function (k) { var el = document.getElementById("sv-" + k); if (el) el.classList.toggle("active", k === tab); });
     if (tab === "infer") renderInferDiagram();
+    if (tab === "compare") refreshCompare();
     if (tab === "case") { var c = $("#sv-case"); if (c) c.innerHTML = renderCaseTab(); }
     activateView(tab);
   }
-  var SUBTABS = ["build", "infer", "shower", "quality", "case"];
+  var SUBTABS = ["build", "infer", "shower", "quality", "compare", "case"];
   // 시연용 프리셋(가상): 울산 사례 조건 — 5층·직결·40mm·동시사용 5세대 + R1 관측조건 3개 '예'
   function applyPreset1() {
     var m = state.model;
@@ -1305,6 +1611,14 @@
     if (opts.indexOf("preset") >= 0) applyPreset1();
     if (opts.indexOf("dry") >= 0) { state.model.mode = "direct"; state.model.floors = 15; state.model.floor = 15; }
     state.tab = (tab && SUBTABS.indexOf(tab) >= 0) ? tab : "build";
+    if (state.tab === "compare") {
+      // 딥링크 옵션 with=CODE,CODE → 함께 비교할 단지(최대 3개)
+      var withs = [];
+      opts.forEach(function (x) { if (x.indexOf("with=") === 0) withs = x.slice(5).split(","); });
+      var list = [code].concat(withs).filter(function (c, i, arr) { return c && arr.indexOf(c) === i; });
+      state.cmpCodes = list.filter(function (c) { return !!findApt(c); }).slice(0, 3);
+      cmpSave();
+    }
     refreshAll();
     // 단지를 새로 열면 3D 시점을 전체 건물 보기로 되돌림(물줄기가 보이도록)
     if (VIEWS.build && VIEWS.build.orbit) { var o = VIEWS.build.orbit; o.az = o.az0; o.el = o.el0; o.dist = 30; o.target.set(0, state.model.floors * 0.5 + 0.6, 0); }
@@ -1320,7 +1634,8 @@
     if (!T) { var h = document.getElementById("s3head"); if (h) h.innerHTML = '<div class="note">Three.js를 불러오지 못해 3D 화면을 표시할 수 없습니다. app/vendor/three.min.js 파일이 있는지 확인하세요.</div>'; return; }
     if (!hasWebGL()) { var h2 = document.getElementById("s3head"); if (h2) h2.innerHTML = '<div class="note">이 브라우저에서 WebGL을 사용할 수 없어 3D 화면을 표시할 수 없습니다. 최신 Chrome/Edge에서 하드웨어 가속을 켜고 열어보세요.</div>'; return; }
     buildDomAll();
-    bindHeaderEvents(); bindBuildEvents(); bindInferEvents(); bindShowerEvents(); bindQualityEvents();
+    bindHeaderEvents(); bindBuildEvents(); bindInferEvents(); bindShowerEvents(); bindQualityEvents(); bindCompareEvents();
+    try { var saved = JSON.parse(localStorage.getItem("wlc3_cmp3d") || "[]"); if (saved && saved.length) state.cmpCodes = saved.filter(function (c) { return !!findApt(c); }).slice(0, 3); } catch (e) {}
     renderObs(); refreshAll(); refreshShowerUI(); refreshQualityUI();
     // 캔버스 뷰는 해당 탭을 처음 열 때 생성 (activateView)
     if (!window.__wlc3dLoop) { window.__wlc3dLoop = true; requestAnimationFrame(loop); }
