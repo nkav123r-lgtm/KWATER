@@ -1,0 +1,39 @@
+{
+ "kaptCode": "A13593908",
+ "kaptName": "SH공사대치1단지",
+ "category": "아파트",
+ "saleType": "임대",
+ "mgmtType": "위탁관리",
+ "heatType": "지역난방",
+ "corridorType": "복도식",
+ "totalArea": "73357㎡",
+ "useDate": "1991-11-20",
+ "dongCount": 8,
+ "householdCount": 1623,
+ "phone": "024514000",
+ "fax": "0234113267",
+ "kaptJoinDate": "2009-05-11",
+ "areaDist": "60㎡ 이하 : 1623 세대 60㎡ ~ 85㎡ 이하 : 0 세대 85㎡ ~ 135㎡ 이하 : 0 세대 135㎡ 초과 : 0 세대",
+ "areaDistJson": [
+  {
+   "range": "60㎡ 이하",
+   "count": "1623 세대"
+  },
+  {
+   "range": "60㎡ ~ 85㎡ 이하",
+   "count": "0 세대"
+  },
+  {
+   "range": "85㎡ ~ 135㎡ 이하",
+   "count": "0 세대"
+  },
+  {
+   "range": "135㎡ 초과",
+   "count": "0 세대"
+  }
+ ],
+ "addrJibun": "서울특별시 강남구 개포동 12 대치아파트",
+ "addrRoad": "서울특별시 강남구 개포로109길 5",
+ "builder": "SH공사",
+ "developer": "남강개발"
+}

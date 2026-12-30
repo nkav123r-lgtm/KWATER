@@ -1,0 +1,29 @@
+===== get_bidList.html len 296176
+  FORM id=topActionForm action=undefined fields=topActionForm,go_url,_csrf
+  FORM id=cmnmMapFrm action=/cmmn/selectKapt.do fields=go_url,bjd_code,kapt_code,search_date,kaptDuty,_csrf
+  FORM id=bjdCodeFrm action=undefined fields=searchYYYY,searchMM,BJD_kapt_name,comboSIDO,comboSGG,comboEMD,bjd_name
+  FORM id=searchForm action= fields=searchForm,pageSelect,searchBidGb,bidTitle,aptName,searchDateGb,dateStart,dateEnd,dateArea,bidState,codeAuth,codeWay,codeAuthSub,codeSucWay,codeClassifyType1,codeClassifyType2,codeClassifyType3,pageNo,type,bidArea,bidNum,bidNo,dTime,mainKaptCode,aptCode
+  inputs: go_url,_csrf,bjd_code,kapt_code,search_date,kaptDuty,searchYYYY,searchMM,BJD_kapt_name,comboSIDO,comboSGG,comboEMD,bjd_name,pageSelect,searchBidGb,bidTitle,aptName,searchDateGb,dateStart,dateEnd,dateArea,bidState,codeAuth,codeWay,codeAuthSub,codeSucWay,codeClassifyType1,codeClassifyType2,codeClassifyType3,pageNo,type,bidArea,bidNum,bidNo,dTime,mainKaptCode,aptCode
+  TABLE#0 class=contTbl txtC rows=11 th=순번 | 종류 | 낙찰방법 | 입찰공고명 | 입찰마감일 | 상태 | 단지명 | 공고일
+  SAMPLE ROW: 1 ‖ K-APT ‖ 최저 낙찰 ‖ [서울] 소방시설 보수공사 업체 선정(방화셔터 교체 및 보수) ‖ 2027-01-06 17:00:00 ‖ 신규공고 ‖ 금호벽산 ‖ 2026-12-30 13:20:19
+  urls(bid/contract): /kaptinfo/openkaptinfoBid.do /bid/bidGuide.do /bid/bidList.do /bid/privateContractList.do /bid/bidResultList.do /bid/bidStatistic.do /bid/bidAreaElctrnBidStats.do /bid/bidAreaElctrnSysUseStats.do /bid/bidDetail.do /bid/bidListAjax.do /bid/getBidCodeGroup.do
+  fns: fn_searchCompareMap,reloadBidListArea,goList,initList,checkBidKind,searchBidGbnChange,calBidDateChk1,calBidDateBef,fn_getBjdList,goFileDown
+===== get_privateContractList.html len 297071
+  FORM id=topActionForm action=undefined fields=topActionForm,go_url,_csrf
+  FORM id=cmnmMapFrm action=/cmmn/selectKapt.do fields=go_url,bjd_code,kapt_code,search_date,kaptDuty,_csrf
+  FORM id=bjdCodeFrm action=undefined fields=searchYYYY,searchMM,BJD_kapt_name,comboSIDO,comboSGG,comboEMD,bjd_name
+  FORM id=searchForm action= fields=searchForm,pageSelect,searchBidGb,pcTitle,aptName,searchDateGb,dateStart,dateEnd,dateArea,codeClassifyType1,codeClassifyType2,codeClassifyType3,pageNo,pcState,pcNum,area,kaptName,kapt_duty,kaptCode,mainKaptCode,exceptCond
+  inputs: go_url,_csrf,bjd_code,kapt_code,search_date,kaptDuty,searchYYYY,searchMM,BJD_kapt_name,comboSIDO,comboSGG,comboEMD,bjd_name,pageSelect,searchBidGb,pcTitle,aptName,searchDateGb,dateStart,dateEnd,dateArea,codeClassifyType1,codeClassifyType2,codeClassifyType3,pageNo,pcState,pcNum,area,kaptName,kapt_duty,kaptCode,mainKaptCode,exceptCond
+  TABLE#0 class=contTbl txtC rows=11 th=순번 | 단지명 | 계약업체 | 계약명 | 등록일 | 계약일 | 계약금액 | 계약기간 | 조회
+  SAMPLE ROW: 49141 ‖ 첫마을5단지아파트 ‖ 코콤세종센타 ‖ [세종] 518동 5-6라인 지하1층 및521동 3-4라인 자하1층 로비폰교체 ‖ 2026-12-30 ‖ 2026-12-23 ‖ 1,900,000 ‖ 2026-12-23 ~ 2026-12-23&nbsp;&nbsp;&nbsp; ‖ 0
+  urls(bid/contract): /kaptinfo/openkaptinfoBid.do /bid/bidGuide.do /bid/bidList.do /bid/privateContractList.do /bid/bidResultList.do /bid/bidStatistic.do /bid/bidAreaElctrnBidStats.do /bid/privateContractDetail.do /bid/privateContractListAjax.do /bid/getBidCodeGroup.do
+  fns: fn_searchCompareMap,reloadPcListArea,goList,initList,searchBidGbnChange,chkNameSearch
+===== get_bidResultList.html len 286778
+  FORM id=topActionForm action=undefined fields=topActionForm,go_url,_csrf
+  FORM id=cmnmMapFrm action=/cmmn/selectKapt.do fields=go_url,bjd_code,kapt_code,search_date,kaptDuty,_csrf
+  FORM id=bjdCodeFrm action=undefined fields=searchYYYY,searchMM,BJD_kapt_name,comboSIDO,comboSGG,comboEMD,bjd_name
+  FORM id=searchForm action= fields=searchForm,bidNum,pcNum,pageInfo,tabNum,pageNo,sortType,pageSelect,searchBidGb,searchCompany,bidState05Yn,codeClassifyType1,codeClassifyType2,codeClassifyType3,bidTitle,bjdCode,eubCode,comboSIDO,comboSGG,comboEMD,kaptdaCntStart,kaptdaCntEnd,codeWay,searchDateGb,dateStart,dateEnd,dateArea,amountMin,amountMax
+  FORM id=excelForm action=undefined fields=excelForm,searchDateGb,searchBidGb,searchType,searchCompany,bidTitle,comboSIDO,comboSGG,codeClassifyType1,codeClassifyType2,codeClassifyType3,kaptdaCntStart,kaptdaCntEnd,dateStart,dateEnd,tabNum,codeWay,amountMin,amountMax,sortType,bidState05Yn
+  inputs: go_url,_csrf,bjd_code,kapt_code,search_date,kaptDuty,searchYYYY,searchMM,BJD_kapt_name,comboSIDO,comboSGG,comboEMD,bjd_name,bidNum,pcNum,pageInfo,tabNum,pageNo,sortType,pageSelect,searchBidGb,searchCompany,bidState05Yn,codeClassifyType1,codeClassifyType2,codeClassifyType3,bidTitle,bjdCode,eubCode,kaptdaCntStart,kaptdaCntEnd,codeWay,searchDateGb,dateStart,dateEnd,dateArea,amountMin,amountMax,type,searchType
+  urls(bid/contract): /kaptinfo/openkaptinfoBid.do /bid/bidGuide.do /bid/bidList.do /bid/privateContractList.do /bid/bidResultList.do /bid/bidStatistic.do /bid/bidAreaElctrnBidStats.do /bid/bidAreaElctrnSysUseStats.do /bid/getBidCodeGroup.do /bid/bidResultListAjax.do /bid/privateContractDetail.do /bid/bidDetail.do /bid/bidResultListExcel.do
+  fns: fn_searchCompareMap,goList,goExcel

@@ -1,0 +1,21 @@
+{
+  "name": "water-living-check-national",
+  "version": "1.0.0",
+  "private": true,
+  "description": "전국 K-apt 공개데이터 기반 아파트 물관리 정보 대시보드 (오프라인 로컬 실행)",
+  "engines": {
+    "node": ">=22.5"
+  },
+  "scripts": {
+    "serve": "node app/server.js",
+    "collect:list": "node collector/01_collect_kapt_list.js",
+    "collect:detail": "node collector/02_collect_kapt_detail.js",
+    "collect:maint": "node collector/03_collect_kapt_maintenance.js",
+    "build:geo": "node collector/04_build_geo.js",
+    "build:dataset": "node collector/05_build_dataset.js",
+    "build": "node collector/05_build_dataset.js"
+  },
+  "dependencies": {
+    "proj4": "^2.23.1"
+  }
+}

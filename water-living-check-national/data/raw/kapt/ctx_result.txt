@@ -1,0 +1,185 @@
+===== [bidResultListAjax.do] =====
+ var searchCompany   = $("#searchForm input[name=searchCompany]").val();
+        var dateStart       = $("#searchForm input[name=dateStart]").val();
+        var dateEnd         = $("#searchForm input[name=dateEnd]").val();
+        var codeWay         = $("#searchForm select[name=codeWay] option:selected").val();
+        var bidState05Yn    = $('#searchForm input[name=bidState05Yn]').is(":checked") ? "Y" : "N";
+        var amountMin       = $("#searchForm input[name=amountMin]").val();
+        var amountMax       = $("#searchForm input[name=amountMax]").val();
+        var sortType        = $(":radio[name=sortType]:checked").val();
+
+        if ($("#hTab").val() == "1") {
+        } else {
+            codeClassifyType1 = $("#codeClassifyType1 option:selected").val();
+            codeClassifyType2 = $("#codeClassifyType2 option:selected").val();
+            codeClassifyType3 = $("#codeClassifyType3 option:selected").val();
+        }
+
+        if (codeWay == "01") fnCodeWay(1);
+        if (codeWay == "03") fnCodeWay(3);
+
+        fnTab(tabNum,'');
+        fnCodeWay(codeWay);
+
+        let pageSelect = $("#pageSelect").val();
+
+        $.ajax({
+            url: '/bid/bidResultListAjax.do',
+            type: "post",
+            data: {
+                "searchDateGb" : searchDateGb,
+                "searchBidGb" : searchBidGb,
+                "searchCompany": searchCompany,
+                "bidTitle": bidTitle,
+                "comboSIDO": comboSIDO,
+                "comboSGG": comboSGG,
+                "codeClassifyType1": codeClassifyType1,
+                "codeClassifyType2": codeClassifyType2,
+                "codeClassifyType3": codeClassifyType3,
+                "kaptdaCntStart": kaptdaCntStart,
+                "kaptdaCntEnd": kaptdaCntEnd,
+                "dateStart": dateStart,
+                "dateEnd": dateEnd,
+                "pageNo": pageNo,
+                "tabNum": String(tabNum),
+                "codeWay": codeWay,
+                "sortType" : sortType,
+                "bidState05Yn": bidState05Yn,
+                "amountMin" : amountMin,
+                "amountMax" : amountMax,
+                "pageSelect" : pageSelect,
+                "_csrf": "3c81ea4a-20a0-4a23-b8b7-db981bd09d03"
+            },
+            dataType: "html",
+            beforeSend: function () {
+                $("#lodingDiv").show();
+            },
+            complete: function () {
+                $("#lodingDiv").hide();
+            },
+            error: function () {
+                alert("시스템 오류입니다. 관리자에게 문의하세요.");
+            },
+            success: function (strData) {
+                $("#ajaxDataCheckList").htm
+===== [goExcel] =====
+">
+                
+                
+            </div>
+            <div style="margin-top:20px;text-align:right">
+                <dl>
+                    <dd>
+                        <div class="subPdown">
+                            <ul class="radio">
+                                <li>
+                                    <input type="radio" name="sortType" value="01" id="sortType1" onclick="goList('', '');"  />
+                                    <label for="sortType1">최근순</label>
+                                </li>
+                                <li>
+                                    <input type="radio" name="sortType" value="02" id="sortType2" onclick="goList('', '');"  />
+                                    <label for="sortType2">저가순</label>
+                                </li>
+                                <li>
+                                    <input type="radio" name="sortType" value="03" id="sortType3" onclick="goList('', '');"  />
+                                    <label for="sortType3">고가순</label>
+                                </li>
+                            </ul>
+                            <button class="subPdown_exel" onclick="goExcel()">EXCEL</button>
+                        </div>
+                    </dd>
+                </dl>
+            </div>
+            <div id="ajaxDataCheckList">
+            </div>
+
+            <!--//서브컨텐츠끝-->
+        </div>
+    </div>
+</div>
+
+<div class="layerPopup layerPopupClass" id="popResultInfo" onmousedown="startDrag(event, this)" style="left:1100px; top:200px;display:none">
+    <div class="layerP_bottom">
+        <button class="layerP_close" onclick="closePopupLayer('popResultInfo')"><i class="fas fa-times"></i> <span class="blind">닫기</span></button>
+    </div>
+    <img style="width: 550px;" src="/knew/img/bidResultList01.png" alt="계약분류표" onclick="closePopupLayer('popResultInfo')">
+</div>
+
+
+
+<form name="excelForm" id="excelForm" method="get" target="hiddenFrame">
+    <input type="hidden" name="searchDateGb" value="">
+    <input type="hidden" name="searchBidGb" value="">
+    <input type="hidden" name="searchType" value="">
+    <input type="hidden" name="searchCompany" value="">
+    <input type="hidden" name="bidTitle" value="">
+    <input type="hidden" name="comboSIDO" value="">
+    <input type="hidden" name="comboSGG" value="">
+    <input type="hidden" name="codeClassifyType1" value="">
+    <input type="hidden" name="codeClassifyType2" value="">
+    <input type="hidden" name="codeClassifyType3" value="">
+    <input type="hidden" name="kaptdaCntStart" value="">
+    <input type="hidden" name="kaptdaCntEnd" value="">
+    <input type=
+===== [goExcel] =====
+).val($("#spanK" + val).text());
+
+        goList(pageNo, "addr");
+    }
+
+    function fnCodeWay(val) {
+        var codeWay = val;
+        $("#codeWay").val(val);
+        $("#dItemNm").text("입찰마감일");
+
+        if ($("#tabNum").val() == 3) {
+
+            $(".tab3_ex_class").hide();
+            if (codeWay == "01") {
+                $(".tab3_ex_class").show();
+            }
+        }
+
+        if (val == "03") {
+            $("#dItemNm").text("등록일");
+        }
+    }
+
+    function goView(bidNum) {
+        applyReadPush(bidNum);
+
+        $(".subCbox").showLoading();
+        if ($("#searchForm select[name=codeWay] option:selected").val() == "03") {
+            document.searchForm.pcNum.value = bidNum;
+            document.searchForm.sortType.value = $(':radio[name=sortType]:checked').val();
+            document.searchForm.action = "/bid/privateContractDetail.do";
+        } else {
+            document.searchForm.bidNum.value = bidNum;
+            document.searchForm.sortType.value = $(':radio[name=sortType]:checked').val();
+            document.searchForm.action = "/bid/bidDetail.do";
+        }
+        document.searchForm.submit();
+    }
+
+    function goExcel() {
+        var dateStart = new Date( $("input[name=dateStart]").val().split("-")[0], $("input[name=dateStart]").val().split("-")[1]-1, $("input[name=dateStart]").val().split("-")[2] );
+        var dateEnd   = new Date( $("input[name=dateEnd]").val().split("-")[0],   $("input[name=dateEnd]").val().split("-")[1]-1,   $("input[name=dateEnd]").val().split("-")[2]   );
+        const differencelnMilliseconds = dateEnd.getTime() - dateStart.getTime();
+        const millisecondsPerDay = 1000 * 60 * 60 * 24;
+
+        if(Math.floor(differencelnMilliseconds / millisecondsPerDay) > 33){
+            alert("엑셀 다운로드는 검색기간 1개월 입니다.");
+            return false;
+        }
+
+        var codeClassifyType1 = "", codeClassifyType2 = "", codeClassifyType3 = "";
+
+        var searchDateGb    = $("#searchForm select[name=searchDateGb] option:selected").val();
+        var searchBidGb     = $("#searchForm select[name=searchBidGb] option:selected").val();
+        var comboSIDO       = $("#searchForm select[name=comboSIDO] option:selected").val();
+        var comboSGG        = $("#searchForm select[name=comboSGG] option:selected").val();
+        var bidTitle        = $("#searchForm input[name=bidTitle]").val();
+        var kaptdaCntStart  = $("#searchForm input[name=kaptdaCntStart]").val();
+        var kaptdaCntEnd    = $("#searchForm input[name=kaptdaCntEnd]").val();
+        var searchCompany   = $("#searchForm input[name=searchCompany]").val();
+        var dateStart       = 

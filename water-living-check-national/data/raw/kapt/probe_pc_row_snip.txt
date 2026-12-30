@@ -1,0 +1,42 @@
+<tbody>
+        <tr onmouseover="javascript:changeTrColor(this, '#FFFFFF', '#d8dee4')" style="cursor:pointer;cursor:hand;font-family: 'Noto Sans KR'; font-weight:370" class="notice-row" dataId="20261230130101269">
+                <td onclick="javascript:goView('20261230130101269')">9371</td>
+                <td class="txtL" onclick="javascript:initList('A44171822')">권선한양</td>
+                <td onclick="javascript:goView('20261230130101269')" class="txtL">영진종합건축</td>
+                <td onclick="javascript:goView('20261230130101269')" class="txtL"><b>[경기] 급수배관 개폐밸브 교체</b></td>
+                <td onclick="javascript:goView('20261230130101269')">2026-12-30</td>
+                <td onclick="javascript:goView('20261230130101269')">2026-12-30</td>
+                <td onclick="javascript:goView('20261230130101269')" class="txtR">400,000</td>
+                <td onclick="javascript:goView('20261230130101269')">2026-12-30 ~<br>2026-12-30&nbsp;&nbsp;&nbsp;</td>
+                <td onclick="javascript:goView('20261230130101269')">0</td>
+            </tr>
+        <tr onmouseover="javascript:changeTrColor(this, '#FFFFFF', '#d8dee4')" style="cursor:pointer;cursor:hand;font-family: 'Noto Sans KR'; font-weight:370" class="notice-row" dataId="20261230124120780">
+                <td onclick="javascript:goView('20261230124120780')">9370</td>
+                <td class="txtL" onclick="javascript:initList('A10025622')">동탄 동원로얄듀크2차</td>
+                <td onclick="javascript:goView('20261230124120780')" class="txtL">윌로펌프산업(주)</td>
+                <td onclick="javascript:goView('20261230124120780')" class="txtL"><b>[경기] 급수 부스터펌프 수리</b></td>
+                <td onclick="javascript:goView('20261230124120780')">2026-12-30</td>
+                <td onclick="javascript:goView('20261230124120780')">2026-12-09</td>
+                <td onclick="javascript:goView('20261230124120780')" class="txtR">475,000</td>
+                <td onclick="javascript:goView('20261230124120780')">2026-12-09 ~<br>2026-12-09&nbsp;&nbsp;&nbsp;</td>
+                <td onclick="javascript:goView('20261230124120780')">2</td>
+            </tr>
+        <tr onmouseover="javascript:changeTrColor(this, '#FFFFFF', '#d8dee4')" style="cursor:pointer;cursor:hand;font-family: 'Noto Sans KR'; font-weight:370" class="notice-row" dataId="20261230113657226">
+                <td onclick="javascript:goView('20261230113657226')">9369</td>
+                <td class="txtL" onclick="javascript:initList('A62107010')">삼계이안</td>
+                <td onclick="javascript:goView('20261230113657226')" class="txtL">윌로펌프서비스</td>
+                <td onclick="javascript:goView('20261230113657226')" class="txtL"><b>[경남] 급수펌프시스템 누수등 보수</b></td>
+                <td onclick="javascript:goView('20261230113657226')">2026-12-30</td>
+                <td onclick="javascript:goView('20261230113657226')">2026-12-22</td>
+                <td onclick="javascript:goView('20261230113657226')" class="txtR">520,000</td>
+                <td onclick="javascript:goView('20261230113657226')">2026-12-22 ~<br>2026-12-23&nbsp;&nbsp;&nbsp;</td>
+                <td onclick="javascript:goView('20261230113657226')">2</td>
+            </tr>
+        <tr onmouseover="javascript:changeTrColor(this, '#FFFFFF', '#d8dee4')" style="cursor:pointer;cursor:hand;font-family: 'Noto Sans KR'; font-weight:370" class="notice-row" dataId="20261230105005354">
+                <td onclick="javascript:goView('20261230105005354')">9368</td>
+                <td class="txtL" onclick="javascript:initList('A44347024')">영통신나무실신성신안쌍용진흥</td>
+                <td onclick="javascript:goView('20261230105005354')" class="txtL">명성계전</td>
+                <td onclick="javascript:goView('20261230105005354')" class="txtL"><b>[경기] 541동-542동 급수펌프 판넬 긴급 보수 공사</b></td>
+                <td onclick="javascript:goView('20261230105005354')">2026-12-30</td>
+                <td onclick="javascript:goView('20261230105005354')">2026-12-29</td>
+     

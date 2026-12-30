@@ -1,0 +1,11 @@
+순번 종류 낙찰방법 입찰공고명 입찰마감일 결과등록일 상태 단지명 공고일
+----
+1 아파트장터 A2P 최저 낙찰 [경기] 급수배관보수 및 부스터펌프 전환 공사 사업자 선정 2027-01-05 17:00:00 - 신규공고 공도주은청설 2026-12-24 15:56:29
+----
+2 K-APT 최저 낙찰 [부산] 급수펌프 교체 공사 업체 선정 입찰 공고(긴급) 2027-01-04 17:00:00 - 신규공고 해운대LG아파트 2026-12-23 14:37:46
+----
+3 K-APT 최저 낙찰 [부산] 급수펌프 및 제어반 교체 공사 업체 선정 2027-01-04 10:00:00 - 재공고 안락뜨란채2단지아파트 2026-12-22 11:49:06
+----
+HTML SAMPLE: <tr onmouseover="javascript:changeTrColor(this, '#FFFFFF', '#d8dee4')" style="cursor:pointer;cursor:hand; font-family: 'Noto Sans KR'; font-weight:370" class="notice-row" dataId="A20261224155629953"> <td onclick="javascript:goView('A20261224155629953')">1</td> <td onclick="javascript:goView('A20261224155629953')">아파트장터<br>A2P</td> <td onclick="javascript:goView('A20261224155629953')">최저 낙찰</td> <td onclick="javascript:goView('A20261224155629953')" class="txtL" colName="bidTitle"> <b>[경기] 급수배관보수 및 부스터펌프 전환 공사 사업자 선정</b> </td> <td onclick="javascript:goView('A20261224155629953')">2027-01-05 17:00:00</td> <td onclick="javascript:goView('A20261224155629953')">-</td> <td onclick="javascript:goView('A20261224155629953')"> <span class="bid bid1">신규공고</span> </td> <td class="txtL" onclick="initList(4, 'A45671518');" colName="apt_name" title='단지명 : '> 공도주은청설</td> <td onclick="javascript:goView('A20261224155629953')">2026-12-24 15:56:29</td> </tr>
+----
+AREA: id="areaCount"> 전체(68,787) 서울(16,555) 부산(5,913) 대구(2,057) 인천(4,332) 대전(1,360) 울산(611) 전남광주(7,858) 세종(326) 경기(17,177) 강원(2,312) 충북(1,451) 충남(1,810) 전북(2,311) 경남(2,137) 경북(2,009) 제주(562)

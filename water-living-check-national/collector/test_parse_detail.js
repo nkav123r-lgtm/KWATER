@@ -1,0 +1,10 @@
+const fs = require("fs");
+const path = require("path");
+const { parseKaptDetail } = require("./lib/parse_kapt_detail");
+const tmp = "C:/Users/kwater/AppData/Local/Temp/opencode/kapt_detail_sample.html";
+const html = fs.readFileSync(tmp, "utf8");
+const r = parseKaptDetail(html, "");
+const out = "C:/Users/kwater/Desktop/인턴실습/water-living-check-national/data/raw/kapt/probe_detail_parsed.json";
+fs.writeFileSync(out, JSON.stringify(r, null, 1), "utf8");
+console.log("parsed keys", Object.keys(r).length);
+console.log("has name", !!r.kaptName, "hh", r.householdCount, "dong", r.dongCount, "usedate", r.useDate, "heat", !!r.heatType, "corridor", !!r.corridorType);
