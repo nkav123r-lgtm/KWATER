@@ -1,0 +1,1047 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Water Trust 기획안 — AI 기반 안심 음수대 모니터링 플랫폼 (개인 연구 시안)</title>
+<style>
+:root{
+  --navy:#0b2440; --navy2:#16395e; --blue:#1668c7; --sky:#eaf3fc;
+  --line:#d8e1ec; --line2:#edf1f6; --tx:#182636; --tx2:#52657a; --tx3:#7c8ea2;
+  --ok:#0b7a4b; --okbg:#e7f6ee; --bad:#b42318; --badbg:#fdecea; --warn:#8a5a00; --warnbg:#fdf3d8;
+  --sim:#5b3fa8; --simbg:#efeafc; --prop:#0f5e73; --propbg:#e3f3f7; --hyp:#7a4b00; --hypbg:#fbf1dd;
+  --paper-width: 900px;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:#e6ecf3;color:var(--tx);font-family:"Pretendard","Malgun Gothic","Apple SD Gothic Neo","Noto Sans KR",Arial,sans-serif;font-size:14.5px;line-height:1.78;-webkit-font-smoothing:antialiased}
+a{color:var(--blue)}
+.toolbar{position:sticky;top:0;z-index:50;background:rgba(11,36,64,.96);color:#fff;display:flex;gap:12px;align-items:center;padding:9px 20px;font-size:12.5px}
+.toolbar b{font-weight:700}
+.toolbar .sp{flex:1}
+.toolbar button{font-family:inherit;border:1px solid rgba(255,255,255,.35);background:transparent;color:#fff;border-radius:8px;padding:5px 12px;font-size:12px;cursor:pointer}
+.toolbar button:hover{background:rgba(255,255,255,.14)}
+.toolbar a{color:#cfe2f7;text-decoration:none;font-size:12px}
+.paper{width:var(--paper-width);max-width:calc(100% - 24px);margin:22px auto 0;background:#fff;box-shadow:0 2px 14px rgba(11,36,64,.12);padding:60px 70px 70px}
+.paper.last{margin-bottom:50px}
+/* ---------- cover ---------- */
+.cover{border-top:10px solid var(--navy);padding-top:52px}
+.cover .kicker{display:inline-block;font-size:11.5px;font-weight:700;letter-spacing:1.5px;color:var(--blue);border:1px solid #c6dcf3;background:var(--sky);padding:3px 10px;border-radius:999px}
+.cover h1{font-size:37px;line-height:1.28;letter-spacing:-.8px;margin:22px 0 8px;color:var(--navy)}
+.cover .sub{font-size:18px;color:var(--tx2);margin:0 0 28px;font-weight:500}
+.cover .rule{height:3px;background:var(--navy);width:64px;margin:26px 0}
+.cover .meta{display:grid;grid-template-columns:130px 1fr;gap:0;border-top:1px solid var(--line);border-bottom:1px solid var(--line);font-size:13px}
+.cover .meta dt{padding:9px 0;color:var(--tx2);font-weight:700;border-bottom:1px solid var(--line2)}
+.cover .meta dd{padding:9px 0;margin:0;border-bottom:1px solid var(--line2)}
+.cover .meta dt:last-of-type,.cover .meta dd:last-of-type{border-bottom:0}
+.abstract{margin-top:26px;background:var(--sky);border:1px solid #c9def5;border-radius:10px;padding:16px 20px;font-size:13.5px;line-height:1.8;color:#123a63}
+.cover .disc{margin-top:14px;background:#fff7e0;border:1px solid #f0dca4;color:#644600;border-radius:10px;padding:11px 16px;font-size:12.5px}
+/* ---------- toc ---------- */
+.toc{margin:44px 0 0;border-top:1px solid var(--line);padding-top:26px}
+.toc h2{font-size:17px;margin:0 0 12px;color:var(--navy);letter-spacing:.2px}
+.toc ol{list-style:none;margin:0;padding:0;columns:2;column-gap:44px}
+.toc li{margin:0 0 7px;break-inside:avoid;font-size:13.5px}
+.toc li a{display:flex;gap:8px;text-decoration:none;color:var(--tx)}
+.toc li a:hover{color:var(--blue)}
+.toc li .n{flex:0 0 24px;color:var(--blue);font-weight:800;font-variant-numeric:tabular-nums}
+.toc li.sub{padding-left:32px;font-size:12.5px;color:var(--tx2)}
+.toc li.sub .n{flex-basis:30px;color:var(--tx2);font-weight:600}
+/* ---------- sections ---------- */
+.sec{margin-top:46px}
+h2.sec-title{display:flex;align-items:baseline;gap:12px;font-size:22px;line-height:1.35;letter-spacing:-.3px;color:var(--navy);margin:0 0 6px;padding-bottom:10px;border-bottom:2px solid var(--navy)}
+h2.sec-title .no{font-size:14px;font-weight:800;color:var(--blue);letter-spacing:1px;flex:0 0 auto}
+h3{font-size:16px;margin:26px 0 8px;color:var(--navy2);letter-spacing:-.2px}
+h4{font-size:14px;margin:16px 0 6px;color:var(--tx)}
+p{margin:0 0 10px}
+.lead{color:var(--tx2);font-size:13.5px;margin-bottom:14px}
+ul,ol{margin:0 0 10px;padding-left:20px}
+li{margin-bottom:3px}
+.small{font-size:12px;color:var(--tx2)}
+.note{font-size:11.5px;color:var(--tx3);margin-top:5px}
+/* ---------- tables ---------- */
+table.tbl{width:100%;border-collapse:collapse;font-size:12.5px;margin:8px 0 14px}
+table.tbl th,table.tbl td{border:1px solid var(--line);padding:7px 9px;text-align:left;vertical-align:top;line-height:1.55}
+table.tbl th{background:#f4f7fb;color:var(--tx2);font-weight:700;font-size:12px}
+table.tbl td.r,table.tbl th.r{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+table.tbl td.c,table.tbl th.c{text-align:center}
+table.tbl tr.sub td{background:#fbfcfe;color:var(--tx2);font-weight:700}
+table.tbl.tight th,table.tbl.tight td{padding:5px 8px}
+/* ---------- badges, boxes ---------- */
+.tag{display:inline-block;font-size:10.5px;font-weight:700;padding:1px 7px;border-radius:999px;vertical-align:1px;white-space:nowrap}
+.t-fact{background:#e6f0fb;color:#14508f}
+.t-ok{background:var(--okbg);color:var(--ok)}
+.t-bad{background:var(--badbg);color:var(--bad)}
+.t-warn{background:var(--warnbg);color:var(--warn)}
+.t-na{background:#eef1f5;color:var(--tx2)}
+.t-sim{background:var(--simbg);color:var(--sim)}
+.t-prop{background:var(--propbg);color:var(--prop)}
+.t-hyp{background:var(--hypbg);color:var(--hyp)}
+.box{border-radius:9px;padding:12px 16px;margin:10px 0 14px;font-size:13px;line-height:1.7}
+.box .bt{font-weight:700;display:block;margin-bottom:2px}
+.b-info{background:var(--sky);border:1px solid #c9def5;color:#123a63}
+.b-warn{background:#fff8e6;border:1px solid #f0dca4;color:#644600}
+.b-bad{background:var(--badbg);border:1px solid #f3c1bb;color:#7a1d15}
+.b-sim{background:var(--simbg);border:1px solid #cfc2f0;color:#3f2a80}
+.b-prop{background:var(--propbg);border:1px solid #b8dce6;color:#0c4a5c}
+/* ---------- kpi cards ---------- */
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:12px 0 16px}
+.kpi{border:1px solid var(--line);border-top:3px solid var(--blue);border-radius:8px;padding:11px 13px;background:#fff}
+.kpi .k{font-size:11px;color:var(--tx2);line-height:1.4}
+.kpi .v{font-size:21px;font-weight:800;letter-spacing:-.4px;line-height:1.3;margin:2px 0 3px;color:var(--navy)}
+.kpi .n{font-size:10.5px;color:var(--tx3);line-height:1.5}
+.kpi.warn{border-top-color:#d99b1e}
+.kpi.mute{border-top-color:#9aa8b7}
+/* ---------- css bars ---------- */
+.hbars{margin:8px 0 14px}
+.hbar{display:grid;grid-template-columns:minmax(170px,42%) 1fr 74px;gap:9px;align-items:center;font-size:12px;margin-bottom:6px}
+.hbar .lb{line-height:1.35}
+.hbar .tr{background:#eef2f7;border-radius:99px;height:10px;overflow:hidden}
+.hbar .fl{height:100%;background:var(--blue);border-radius:99px}
+.hbar .fl.navy{background:var(--navy2)}
+.hbar .fl.light{background:#8bbcf0}
+.hbar .fl.warn{background:#d99b1e}
+.hbar .fl.bad{background:#d25448}
+.hbar .vv{text-align:right;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+/* ---------- figures ---------- */
+.fig{margin:12px 0 16px;border:1px solid var(--line);border-radius:8px;padding:12px 14px 8px;background:#fcfdff}
+.fig .cap{font-size:11.5px;color:var(--tx2);margin-top:6px}
+.fig svg{display:block;width:100%;height:auto}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.three{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.card{border:1px solid var(--line);border-radius:8px;padding:12px 14px;background:#fff}
+.card h5{margin:0 0 4px;font-size:13px;color:var(--navy2)}
+.card .small{line-height:1.65}
+/* ---------- flow / steps ---------- */
+.flow{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:8px 0 12px}
+.flow span{padding:5px 10px;border:1px solid var(--line);border-radius:7px;font-size:12px;background:#f8fafd}
+.flow span.on{border-color:var(--blue);background:var(--sky);font-weight:700;color:#123a63}
+.flow i{font-style:normal;color:var(--tx3);font-size:11px}
+/* ---------- sign-off ---------- */
+.signoff{margin-top:36px;border-top:1px solid var(--line);padding-top:18px;display:grid;grid-template-columns:1fr 1fr 1fr;gap:18px;font-size:12px;color:var(--tx2)}
+.signoff div{border-top:1px solid var(--tx3);padding-top:5px}
+.footer-note{margin-top:30px;font-size:11.5px;color:var(--tx3);border-top:1px solid var(--line2);padding-top:12px;line-height:1.7}
+@media (max-width:760px){
+  .paper{padding:34px 22px 40px}
+  .cover h1{font-size:27px}
+  .kpis{grid-template-columns:repeat(2,1fr)}
+  .two,.three{grid-template-columns:1fr}
+  .toc ol{columns:1}
+  .signoff{grid-template-columns:1fr}
+  .hbar{grid-template-columns:minmax(110px,45%) 1fr 62px}
+  table.tbl{display:block;overflow-x:auto}
+}
+@page{size:A4;margin:16mm 14mm}
+@media print{
+  body{background:#fff;font-size:10.5pt;line-height:1.7}
+  .toolbar,.no-print{display:none !important}
+  .paper{width:auto;max-width:none;margin:0;padding:0;box-shadow:none}
+  .paper + .paper{margin-top:0}
+  .sec{break-inside:auto}
+  h2.sec-title,h3,h4{break-after:avoid}
+  table.tbl,.fig,.box,.kpi,.card,.hbar{break-inside:avoid}
+  .cover{padding-top:20mm}
+  .toc{break-after:page}
+  a{color:inherit;text-decoration:none}
+}
+</style>
+</head>
+<body>
+
+<div class="toolbar no-print">
+  <b>Water Trust 기획안</b>
+  <span>개인 연구 시안 · 공식 서비스 아님 · 기준일 2026-12-30</span>
+  <span class="sp"></span>
+  <a href="index.html">대시보드 프로토타입 보기 →</a>
+  <button onclick="window.print()">인쇄 / PDF 저장</button>
+</div>
+
+<!-- ===================== 표지 ===================== -->
+<div class="paper cover">
+  <span class="kicker">기획안 · PROJECT PLAN (v1.0)</span>
+  <h1>Water Trust<br>AI 기반 안심 음수대 모니터링 플랫폼</h1>
+  <p class="sub">공개데이터 기반 음수대 수질·위생·운영 정보 공개 서비스 기획안</p>
+  <div class="rule"></div>
+  <dl class="meta">
+    <dt>문서명</dt><dd>Water Trust 서비스 기획안</dd>
+    <dt>문서 성격</dt><dd>개인 연구·실습 시안 (한국수자원공사 공식 계획·서비스 아님)</dd>
+    <dt>작성</dt><dd>한국수자원공사 인턴 개인 기획 프로젝트</dd>
+    <dt>기준일</dt><dd>2026-12-30 (외부 자료는 이 날짜에 직접 열람·확인)</dd>
+    <dt>관련 산출물</dt><dd>프로토타입 대시보드 <code>water-trust/index.html</code>, 정제 데이터·검증 문서 일체</dd>
+  </dl>
+  <div class="abstract">
+    <b>요약.</b> 야외 음수대 이용자는 “이 물을 마셔도 되는지”를 판단할 정보를 충분히 확인하기 어렵다. 본 기획안은 공공 음수대의 <b>수질검사 결과·위생관리 이력·운영 상태·담당자 조치 이력</b>을 시설 단위로 연결해 시민에게 공개하고, 관리자가 이상징후를 조기에 발견하도록 돕는 웹 플랫폼을 제안한다.
+    이번 단계에서 실제로 확보한 데이터는 <b>K-water 정수장 법정검사 39곳 × 2025년 12개월 = 468건</b>과 원문으로 확인한 공식 조사·점검·사례 자료이며, <b>개별 음수대의 위치·검사 결과·실시간 센서 데이터는 확보하지 못했다.</b> 따라서 정수장 수치를 개별 음수대의 수질로 표시하지 않았고, 실시간 모니터링과 AI 이상징후 분석은 <b>시뮬레이션·규칙 기반 프로토타입</b>으로 범위를 명시했다. 수치는 확인된 것만 사용했으며 확인하지 못한 값은 생성하지 않았다.
+  </div>
+  <div class="disc">
+    <b>면책 고지.</b> 본 문서는 한국수자원공사의 공식 서비스·공식 계획이 아닌 공개데이터 기반 개인 연구 시안입니다. 법정 수질검사를 대체하지 않으며, 수질이 안전하다고 홍보하는 문서가 아닙니다. 일부 항목만 확인했다고 전체 음용 적합을 판정하지 않습니다.
+  </div>
+
+  <div class="toc">
+    <h2>목차</h2>
+    <ol>
+      <li><a href="#s1"><span class="n">01</span>사업 개요</a></li>
+      <li><a href="#s2"><span class="n">02</span>배경 및 문제 정의</a></li>
+      <li><a href="#s3"><span class="n">03</span>환경 및 실태 분석</a></li>
+      <li class="sub"><a href="#s3-1"><span class="n">3.1</span>서울시민 이용·인식 실태</a></li>
+      <li class="sub"><a href="#s3-2"><span class="n">3.2</span>전국 수돗물 음용 실태</a></li>
+      <li class="sub"><a href="#s3-3"><span class="n">3.3</span>음수대 시설·관리 실태</a></li>
+      <li class="sub"><a href="#s3-4"><span class="n">3.4</span>사례 분석</a></li>
+      <li class="sub"><a href="#s3-5"><span class="n">3.5</span>기존 서비스 분석 및 차별점</a></li>
+      <li><a href="#s4"><span class="n">04</span>데이터 확보 현황</a></li>
+      <li><a href="#s5"><span class="n">05</span>서비스 설계</a></li>
+      <li><a href="#s6"><span class="n">06</span>주요 기능 상세</a></li>
+      <li><a href="#s7"><span class="n">07</span>가설 검증 계획</a></li>
+      <li><a href="#s8"><span class="n">08</span>사업 추진 로드맵</a></li>
+      <li><a href="#s9"><span class="n">09</span>비용 및 경제성 접근</a></li>
+      <li><a href="#s10"><span class="n">10</span>기대효과 및 성과지표</a></li>
+      <li><a href="#s11"><span class="n">11</span>리스크 및 대응</a></li>
+      <li><a href="#s12"><span class="n">12</span>향후 추진 계획 및 협의 사항</a></li>
+      <li><a href="#a"><span class="n">부록 A</span>데이터 출처 및 원문 검증 내역</a></li>
+      <li><a href="#b"><span class="n">부록 B</span>검증 결과 및 검산</a></li>
+      <li><a href="#c"><span class="n">부록 C</span>현업 인터뷰 질문지 (10문항)</a></li>
+      <li><a href="#d"><span class="n">부록 D</span>2분 발표 스크립트</a></li>
+    </ol>
+  </div>
+</div>
+
+<!-- ===================== 01 사업 개요 ===================== -->
+<div class="paper">
+  <div class="sec" id="s1" style="margin-top:0">
+    <h2 class="sec-title"><span class="no">01</span>사업 개요</h2>
+
+    <h3>1.1 추진 배경 요약</h3>
+    <p>야외 음수대 이용 경험은 늘고 있으나(서울시 2026년 조사 54.5%, 전년 53.3%), 시민이 개별 음수대의 최근 수질검사 결과·청소 이력·운영 상태를 한눈에 확인할 수 있는 공개 자료는 시설 단위로 연결되어 있지 않다. 2026년 봄 서울시 공원 야외 음수대 1,777대 일제점검에서 245건의 시설·관리 지적사항이 확인됐고, 인천에서는 공원 음수대 3개소가 수질 부적합 판정을 받았으며, 서울 야외 음수대 1,880대는 동절기 동파 예방을 위해 운영이 중단된다. 정보 공백을 줄이고 시설 관리의 우선순위를 돕기 위한 서비스가 필요하다.</p>
+
+    <h3>1.2 목적</h3>
+    <ol>
+      <li><b>시민 정보 접근성 개선</b> — 음수대별 수질검사 결과, 법정 기준 대비 측정값, 위생·점검 이력, 운영 상태를 한 화면에서 확인.</li>
+      <li><b>관리 효율 개선</b> — 점검 누락·이상징후를 조기에 발견하고 담당자 확인·조치 흐름을 지원.</li>
+      <li><b>이용 활성화 가능성 검증</b> — 정보 공개가 시민 신뢰·이용 행동에 미치는 영향을 실험으로 검증(검증 전 효과 주장 금지).</li>
+    </ol>
+    <p class="lead">단순한 수질 데이터 시각화가 아니라, “정보가 없는 상태”와 “정보가 있는 상태”를 정직하게 구분해 보여주는 것을 1단계 목표로 한다.</p>
+
+    <h3>1.3 사업 범위</h3>
+    <table class="tbl">
+      <thead><tr><th style="width:18%">구분</th><th>이번 단계(1단계, 완료)</th><th>후속 단계(제안)</th></tr></thead>
+      <tbody>
+        <tr><td><b>대상</b></td><td>K-water 정수장 39곳(2025년) · 원문 확인 공식 조사·점검·사례</td><td>지자체 공원 음수대 등 실제 음수대 단위 데이터</td></tr>
+        <tr><td><b>데이터</b></td><td>정수장 법정검사 468건, 공개 조사·보고서·보도자료</td><td>음수대별 현장 검사자료·청소·점검 이력·운영 상태, 일부 시설 센서</td></tr>
+        <tr><td><b>기능</b></td><td>프로토타입 대시보드(관리자 12메뉴 + 시민 화면), 시뮬레이터, 규칙 기반 이상징후, 비용 시뮬레이터</td><td>실데이터 연계, 현장 센서 시범, 효과·비용 평가</td></tr>
+        <tr><td><b>지역</b></td><td>전국(K-water 정수장) + 서울시 통계·사례</td><td>시범 지역 선정 후 확대</td></tr>
+      </tbody>
+    </table>
+
+    <h3>1.4 추진 체계(가칭)</h3>
+    <table class="tbl">
+      <thead><tr><th style="width:22%">역할</th><th>주요 업무</th><th style="width:24%">비고</th></tr></thead>
+      <tbody>
+        <tr><td>총괄·기획</td><td>서비스 기획, 지표·검증 설계, 이해관계자 협의</td><td>개인 연구 단계에서는 작성자</td></tr>
+        <tr><td>데이터</td><td>정수장·음수대 데이터 수집·정제, 품질 점검, 출처 관리</td><td>공공데이터포털·지자체 협력 필요</td></tr>
+        <tr><td>시설·수질 담당</td><td>이상징후 확인, 현장 점검, 운영 제한·재검사, 운영 재개</td><td>공식 절차·권한 보유 기관</td></tr>
+        <tr><td>시민 접점</td><td>현장 QR·안내판, 시민 신고·문의 응대</td><td>지자체·시설 관리주체</td></tr>
+      </tbody>
+    </table>
+
+    <h3>1.5 핵심 원칙과 용어</h3>
+    <ul>
+      <li><b>데이터 유형 분리</b> — A 정수장 법정검사 / B 음수대 현장 정기검사 / C 음수대 실시간 센서를 끝까지 구분한다.</li>
+      <li><b>정직한 표기</b> — 공식 자료 / 시뮬레이션 / 제안 / 가설을 배지·문구로 구분한다.</li>
+      <li><b>안전 안내 금지</b> — 수질 정보가 없거나 과거 값만 있으면 “마시기에 안전하다”고 안내하지 않는다.</li>
+      <li><b>AI의 역할 한정</b> — AI(규칙 기반)는 이상징후 발견·담당자 확인 지원만 하며 최종 판정 주체가 아니다.</li>
+      <li><b>법정검사 비대체</b> — 법정 수질검사를 대체하지 않는 보조 정보 채널이다.</li>
+    </ul>
+    <table class="tbl tight">
+      <thead><tr><th style="width:20%">용어</th><th>정의</th></tr></thead>
+      <tbody>
+        <tr><td>정수장 법정검사(A)</td><td>수도사업자가 「먹는물 수질기준 및 검사 등에 관한 규칙」에 따라 정수장에서 월 단위로 실시하는 검사 결과</td></tr>
+        <tr><td>음수대 현장 정기검사(B)</td><td>음수대 현장에서 직접 채취해 실시하는 검사(예: 서울시 공원 음수대 연간 정밀검사)</td></tr>
+        <tr><td>실시간 센서(C)</td><td>음수대 현장에 설치된 센서로 측정하는 시간 단위 데이터(이번 조사에서 확보하지 못함)</td></tr>
+        <tr><td>이상징후</td><td>사람이 정한 규칙(임계값)에 걸린 신호. 기준 위반 판정이나 안전성 판정이 아님</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- ===================== 02 문제 정의 ===================== -->
+<div class="paper">
+  <div class="sec" id="s2" style="margin-top:0">
+    <h2 class="sec-title"><span class="no">02</span>배경 및 문제 정의</h2>
+
+    <h3>2.1 문제 정의</h3>
+    <div class="box b-info"><span class="bt">문제 한 문장</span>야외 음수대 이용자는 “지금 이 물을 마셔도 되는지” 판단할 근거가 없어 이용을 꺼리는데, 나는 그 불안을 어떤 수질 데이터로 어떻게 보여줄지 구체화하지 못해 기획을 다음 단계로 넘기지 못하고 있다.</div>
+    <p class="lead">야외 음수대 이용자는 수질검사 결과와 시설 위생 상태, 현재 이용 가능 여부를 충분히 확인하기 어려울 수 있으며, 이러한 정보 부족이 음수대 이용에 미치는 영향을 검증할 필요가 있다.</p>
+
+    <h3>2.2 검증할 가설 (모두 “미검증”)</h3>
+    <table class="tbl">
+      <thead><tr><th style="width:8%">구분</th><th>가설</th><th style="width:26%">현재 근거·상태</th></tr></thead>
+      <tbody>
+        <tr><td><b>H1</b></td><td>수질정보를 공개하면 시민의 음수대 신뢰도가 향상될 것이다.</td><td><span class="tag t-hyp">가설</span> 인과관계 확인 안 됨</td></tr>
+        <tr><td><b>H2</b></td><td>시설 청소 및 관리 이력을 공개하면 이용 의향이 높아질 것이다.</td><td><span class="tag t-hyp">가설</span> 서울시 조사에서 청결 관리 개선 시 이용 의향 78.7%는 “의향”이며 실제 행동 변화는 아님</td></tr>
+        <tr><td><b>H3</b></td><td>정수장 수질검사 결과만으로 최종 음수대의 수질을 대표하기에는 한계가 있을 것이다.</td><td><span class="tag t-hyp">가설</span> 정수장·음수대 단위 차이 확인, 음수대 실측 비교자료 미확보</td></tr>
+        <tr><td><b>H4</b></td><td>현장 측정센서와 AI 기반 이상징후 분석을 활용하면 대응시간을 단축할 수 있을 것이다.</td><td><span class="tag t-hyp">가설</span> 대응시간 실측 데이터 없음</td></tr>
+      </tbody>
+    </table>
+
+    <h3>2.3 경험과 가설의 구분</h3>
+    <p class="lead">기획의 전제를 “확인된 사실(경험)”과 “검증할 가설”로 나누어 기록한다.</p>
+    <table class="tbl">
+      <thead><tr><th style="width:50%">경험 — 자료·원문으로 확인된 것</th><th>가설 — 아직 확인되지 않은 것</th></tr></thead>
+      <tbody>
+        <tr>
+          <td>
+            <ul style="margin:0">
+              <li>K-water 정수장 법정검사 468건(39곳 × 12개월), 주요 12항목 모두 기준 이내(재계산)</li>
+              <li>서울시 2026년 조사: 야외 음수대 이용 경험 54.5%, 전년 53.3%</li>
+              <li>서울시 공원 야외 음수대 1,777대 일제점검, 지적 245건, 조치 완료율 74.29%</li>
+              <li>서울 야외 음수대 1,880대 동절기 운영 중단(2026-11-15~2027-03-15, 동파 예방)</li>
+              <li>인천 공원 음수대 3개소 수질 부적합(구청 통보·폐지 협의 단계)</li>
+              <li>음수대 개별 위치·검사 결과·실시간 센서 데이터 없음</li>
+            </ul>
+          </td>
+          <td>
+            <ul style="margin:0">
+              <li>수질정보 공개가 신뢰도·이용을 높인다 (H1·H2)</li>
+              <li>정수장 검사값이 특정 음수대 수질을 대표할 수 있다 (H3)</li>
+              <li>센서·이상징후 분석이 대응시간을 줄인다 (H4)</li>
+              <li>시민이 음수대를 꺼리는 주된 이유가 “수질 불안”이다</li>
+              <li>“대부분의 사람들이 야외 음수대 이용을 꺼린다” — 서울시 조사상 이용 경험은 54.5%로 늘고 있어, 망설임의 규모·원인은 별도 확인 필요</li>
+              <li>비용·편익(절감액, 이용률 증가분 등)</li>
+            </ul>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h3>2.4 문제 구조</h3>
+    <table class="tbl">
+      <thead><tr><th style="width:24%">이해관계자</th><th style="width:36%">겪는 어려움</th><th>필요한 정보·기능</th></tr></thead>
+      <tbody>
+        <tr><td><b>시민(이용자)</b></td><td>음수대 앞에서 현재 운영 여부·최근 수질검사·청소 상태를 확인할 수 없어 이용을 망설임</td><td>운영 상태, 최근 현장 검사 결과, 항목별 측정값·법정 기준, 최근 청소·점검일, 고장 신고 연락처(QR)</td></tr>
+        <tr><td><b>관리자(지자체·수도사업자)</b></td><td>어느 음수대를 먼저 점검·개선할지 우선순위를 정할 근거가 분산되어 있음</td><td>시설별 검사·점검 이력, 이상징후 알림, 조치 흐름, 통계</td></tr>
+        <tr><td><b>기획자(본인)</b></td><td>아이디어를 데이터·화면·검증 계획으로 구체화하지 못함</td><td>데이터 확보 현황, 프로토타입, 가설 검증 설계, 인터뷰 질문</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- ===================== 03 환경 분석 ===================== -->
+<div class="paper">
+  <div class="sec" id="s3" style="margin-top:0">
+    <h2 class="sec-title"><span class="no">03</span>환경 및 실태 분석</h2>
+
+    <h3 id="s3-1">3.1 서울시민 이용·인식 실태 <span class="tag t-fact">공식 자료 · 원문 확인</span></h3>
+    <p class="lead"><b>2026년 서울시민 먹는 물 소비패턴 조사</b> · 서울시(한국리서치 의뢰) · 2026-08-13~19 · 온라인 설문 · 서울 거주 만 18세 이상 시민 1,000명 · 보도일 2026-11-06</p>
+    <table class="tbl">
+      <thead><tr><th>문항</th><th style="width:13%">지표 종류</th><th class="r" style="width:9%">응답</th><th style="width:28%">분모(응답자 범위)</th><th>비고</th></tr></thead>
+      <tbody>
+        <tr><td>최근 1년간 야외 음수대 이용 경험</td><td><span class="tag t-na">이용 경험</span></td><td class="r"><b>54.5%</b></td><td>전체 응답자 1,000명</td><td>전년 53.3%보다 증가</td></tr>
+        <tr><td>전년도 야외 음수대 이용 경험</td><td><span class="tag t-na">이용 경험</span></td><td class="r"><b>53.3%</b></td><td>전년 조사 응답자</td><td>2026년 보도자료에 인용된 전년 수치</td></tr>
+        <tr><td>음수대 주변 청결 관리 개선 시 이용 의향</td><td><span class="tag t-na">이용 의향</span></td><td class="r"><b>78.7%</b></td><td>전체 응답자 1,000명</td><td>의향이며 실제 이용 변화 아님</td></tr>
+        <tr><td>위생·편리성 개선 시 이용 의향</td><td><span class="tag t-na">이용 의향</span></td><td class="r"><b>76.7%</b></td><td>전체 응답자 1,000명</td><td>물이 나오는 방식 등</td></tr>
+        <tr><td>음수대가 무료 공공시설로서 중요</td><td><span class="tag t-na">인식</span></td><td class="r"><b>80.1%</b></td><td>전체 응답자 1,000명</td><td></td></tr>
+        <tr><td>환경보호를 위해 필요</td><td><span class="tag t-na">인식</span></td><td class="r"><b>78.3%</b></td><td>전체 응답자 1,000명</td><td></td></tr>
+        <tr><td>수질검사 경험 시민 중 수돗물 인식이 긍정적으로 변화</td><td><span class="tag t-na">인식 변화</span></td><td class="r"><b>78.3%</b></td><td><b>수질검사 경험자</b> (전체의 13.8%, 약 138명)</td><td>경험자 비율 2025년 9.7% → 2026년 13.8%</td></tr>
+        <tr><td>수돗물 관련 정보를 접한 시민 중 인식이 긍정적으로 변화</td><td><span class="tag t-na">인식 변화</span></td><td class="r"><b>77.0%</b></td><td><b>정보를 접한 시민</b> (전체의 26.1%, 약 261명)</td><td>정보 접한 비율 2025년 22.1% → 2026년 26.1%</td></tr>
+        <tr><td>수돗물을 걱정 없이 마실 수 있다</td><td><span class="tag t-na">신뢰</span></td><td class="r"><b>52.1%</b></td><td>전체 응답자 1,000명</td><td>전년 48.3% → +3.8%p</td></tr>
+        <tr><td>수돗물 전반적 만족도 (2026년)</td><td><span class="tag t-na">만족도</span></td><td class="r"><b>80.2%</b></td><td>전체 응답자 1,000명</td><td>처음으로 80% 돌파</td></tr>
+      </tbody>
+    </table>
+    <p class="note">※ A7·A8의 분모인 “약 138명·약 261명”은 13.8%·26.1%를 전체 1,000명에 적용한 환산 추정치다. 이용 경험·이용 의향·인식·만족도·인식 변화는 서로 다른 지표이므로 동일한 의미로 해석하지 않는다.</p>
+
+    <div class="two">
+      <div class="fig">
+        <div class="small"><b>그림 1.</b> 수돗물 전반적 만족도 변화 (전체 응답자 1,000명 기준, %)</div>
+        <svg viewBox="0 0 520 180" role="img" aria-label="수돗물 만족도 2024년 77.4%, 2025년 79.9%, 2026년 80.2%">
+          <line x1="45" y1="154" x2="500" y2="154" stroke="#d8e1ec"/><text x="38" y="158" font-size="10" fill="#7c8ea2" text-anchor="end">70</text>
+          <line x1="45" y1="107" x2="500" y2="107" stroke="#edf1f6"/><text x="38" y="111" font-size="10" fill="#7c8ea2" text-anchor="end">75</text>
+          <line x1="45" y1="61" x2="500" y2="61" stroke="#edf1f6"/><text x="38" y="65" font-size="10" fill="#7c8ea2" text-anchor="end">80</text>
+          <line x1="45" y1="14" x2="500" y2="14" stroke="#edf1f6"/><text x="38" y="18" font-size="10" fill="#7c8ea2" text-anchor="end">85</text>
+          <polygon points="45,154 45,85 265,62 485,59 485,154" fill="#1668c7" fill-opacity="0.14"/>
+          <polyline points="45,85 265,62 485,59" fill="none" stroke="#1668c7" stroke-width="2.5"/>
+          <circle cx="45" cy="85" r="4" fill="#1668c7"/><circle cx="265" cy="62" r="4" fill="#1668c7"/><circle cx="485" cy="59" r="4" fill="#1668c7"/>
+          <text x="45" y="76" font-size="11" font-weight="700" fill="#182636" text-anchor="middle">77.4%</text>
+          <text x="265" y="53" font-size="11" font-weight="700" fill="#182636" text-anchor="middle">79.9%</text>
+          <text x="485" y="50" font-size="11" font-weight="700" fill="#182636" text-anchor="middle">80.2%</text>
+          <text x="45" y="172" font-size="10.5" fill="#52657a" text-anchor="middle">2024년</text>
+          <text x="265" y="172" font-size="10.5" fill="#52657a" text-anchor="middle">2025년</text>
+          <text x="485" y="172" font-size="10.5" fill="#52657a" text-anchor="middle">2026년</text>
+        </svg>
+        <div class="cap">자료: 서울시 보도자료(2026-11-06). 세로축은 70~85% 구간만 표시.</div>
+      </div>
+      <div class="fig">
+        <div class="small"><b>그림 2.</b> 주요 인식·의향 문항 (전체 1,000명 기준, %)</div>
+        <div class="hbars" style="margin-top:10px">
+          <div class="hbar"><div class="lb">음수대 주변 청결 관리 개선 시 이용 의향</div><div class="tr"><div class="fl" style="width:78.7%"></div></div><div class="vv">78.7%</div></div>
+          <div class="hbar"><div class="lb">위생·편리성 개선 시 이용 의향</div><div class="tr"><div class="fl" style="width:76.7%"></div></div><div class="vv">76.7%</div></div>
+          <div class="hbar"><div class="lb">무료 공공시설로서 중요</div><div class="tr"><div class="fl navy" style="width:80.1%"></div></div><div class="vv">80.1%</div></div>
+          <div class="hbar"><div class="lb">환경보호를 위해 필요</div><div class="tr"><div class="fl navy" style="width:78.3%"></div></div><div class="vv">78.3%</div></div>
+          <div class="hbar"><div class="lb">최근 1년 야외 음수대 이용 경험</div><div class="tr"><div class="fl light" style="width:54.5%"></div></div><div class="vv">54.5%</div></div>
+          <div class="hbar"><div class="lb">수돗물을 걱정 없이 마실 수 있다</div><div class="tr"><div class="fl light" style="width:52.1%"></div></div><div class="vv">52.1%</div></div>
+        </div>
+        <div class="cap">자료: 서울시 보도자료(2026-11-06).</div>
+      </div>
+    </div>
+    <p class="small"><b>같은 조사의 다른 지표(참고):</b> 서울형 수돗물 먹는 비율 2024년 69.6% → 2025년 75.0% → 2026년 75.5%(가정 음용 53.9% + 집 밖 음용 21.6%) · 최근 1년간 가정 밖 장소에서 수돗물 음용 경험 2024년 51.6% → 2025년 53.1% → 2026년 56.5% · 수돗물 사용하기에 안전하다 72.4%(전년 70.4%). 위 문항들은 서로 다른 지표다.</p>
+
+    <h3 id="s3-2">3.2 전국 수돗물 음용 실태 <span class="tag t-fact">공식 자료 · 원문 확인</span></h3>
+    <p class="lead"><b>2024년 수돗물 먹는 실태조사</b> · 환경부 · 2024-04-22~06-30 방문조사 · 전국 7,000가구 · 보도자료 2024-12-05</p>
+    <table class="tbl">
+      <thead><tr><th>항목</th><th class="r">2024년</th><th class="r">2021년</th><th class="c">변화</th><th>산출 근거</th></tr></thead>
+      <tbody>
+        <tr><td>수돗물을 마시는 비율(끓여서 포함)</td><td class="r"><b>37.9%</b></td><td class="r">36.0%</td><td class="c">+1.9%p</td><td>원문 제시</td></tr>
+        <tr><td>정수기를 설치해서 먹는 비율</td><td class="r"><b>53.6%</b></td><td class="r">49.4%</td><td class="c">+4.2%p</td><td>2021년 값은 원문 증감폭으로 역산</td></tr>
+        <tr><td>먹는 샘물을 구매해서 먹는 비율</td><td class="r"><b>34.3%</b></td><td class="r">32.9%</td><td class="c">+1.4%p</td><td>2021년 값은 원문 증감폭으로 역산</td></tr>
+        <tr><td>수돗물 수질을 믿을 수 있다</td><td class="r"><b>61.3%</b></td><td class="r">미확인</td><td class="c">—</td><td>2021년 값은 원문에 없음</td></tr>
+        <tr><td>수돗물 전반적 만족 (만족)</td><td class="r"><b>58.2%</b></td><td class="r">미확인</td><td class="c">—</td><td>매우 만족 6.8% + 약간 만족 51.4% / 2021년 값은 원문에 없음</td></tr>
+      </tbody>
+    </table>
+    <ul class="small">
+      <li>가정에서 물을 마실 때 이용하는 방법은 <b>중복응답이 가능</b>한 항목이다. (응답 합계 2021년 119.6% → 2024년 130.5%)</li>
+      <li><b>주의:</b> 2024년 수돗물 음용 방법 3개 항목 단순 합(37.9+53.6+34.3=125.8%)은 원문 합계 130.5%와 다르다(원문 합계에는 기타 응답 포함). 원문 값 130.5%를 그대로 사용한다.</li>
+      <li><b>비교 금지:</b> 가정 내 음용 실태(환경부, 전국 7,000가구)와 야외 음수대 이용 경험(서울시, 1,000명)은 조사 지역·대상·문항이 달라 직접 비교하지 않는다.</li>
+    </ul>
+
+    <h3 id="s3-3">3.3 음수대 시설·관리 실태 <span class="tag t-fact">공식 자료 · PDF 원문 확인</span></h3>
+    <p class="lead"><b>2026년 서울시 공원 야외 음수대 일제점검</b> · 서울시의회 제335회 임시회 아리수본부 업무보고 · 2026-02-24~03-20(24일간) · 대상 서울시 공원 야외 음수대 1,777대</p>
+    <div class="kpis">
+      <div class="kpi"><div class="k">점검 대상</div><div class="v">1,777대</div><div class="n">서울시 공원 야외 음수대</div></div>
+      <div class="kpi warn"><div class="k">지적사항</div><div class="v">245건</div><div class="n">지적사항 건수 (수질 부적합 건수 아님)</div></div>
+      <div class="kpi"><div class="k">조치 완료</div><div class="v">182건</div><div class="n">조치중 63건 · 2026년 3월 말 기준</div></div>
+      <div class="kpi"><div class="k">조치 완료율</div><div class="v">74.29%</div><div class="n">182 ÷ 245 × 100 (재계산)</div></div>
+    </div>
+    <div class="two">
+      <div class="fig">
+        <div class="small"><b>그림 3.</b> 문제 유형별 지적사항 (건)</div>
+        <div class="hbars" style="margin-top:10px">
+          <div class="hbar"><div class="lb">관리표 미부착</div><div class="tr"><div class="fl warn" style="width:100%"></div></div><div class="vv">114건</div></div>
+          <div class="hbar"><div class="lb">시설 파손</div><div class="tr"><div class="fl" style="width:48.2%"></div></div><div class="vv">55건</div></div>
+          <div class="hbar"><div class="lb">청소 상태 불량</div><div class="tr"><div class="fl navy" style="width:41.2%"></div></div><div class="vv">47건</div></div>
+          <div class="hbar"><div class="lb">기타(바닥·포장 불량 등)</div><div class="tr"><div class="fl light" style="width:25.4%"></div></div><div class="vv">29건</div></div>
+        </div>
+        <div class="cap">막대 길이는 최대값(114건) 기준. 합계 114+55+47+29 = 245건으로 전체 지적 245건과 일치.</div>
+      </div>
+      <div>
+        <div class="box b-warn"><span class="bt">해석 주의</span>245건은 <b>지적사항 건수</b>다. 245개 음수대에서 문제가 발생했다는 뜻이 아니며(한 시설에서 여러 문제 가능), <b>수질 부적합 건수와도 다르다.</b></div>
+        <div class="box b-info"><span class="bt">점검 항목(수질분야)</span>탁도 · pH · 잔류염소 · 철 · 구리 5개 항목 수질검사</div>
+      </div>
+    </div>
+    <h4>관리 개선 필요 항목 (보고서 내용)</h4>
+    <ol>
+      <li>관리표 부착 · 청소 상태 · 시설 상태 점검·정비</li>
+      <li>노후 음수대 정비 · 급수전 교체 등 시설 개선</li>
+      <li>수질검사 주기 조정: 기존 1~3분기 2~3개월·3~4분기 1~2개월 간격으로는 4분기 검사 후 다음 해 1분기 검사까지 <b>3~4개월 공백</b>이 발생 → 1분기 3월 / 2분기 5~6월 / 3분기 8~9월 / 4분기 10~12월로 조정. 가동 중지 시설은 가동 시 재검사</li>
+      <li>관리주체(자치구)의 음수대 주변 환경정비·시설보수 요청, 관리체계 정립</li>
+    </ol>
+    <p class="small"><b>참고:</b> 2026년도 서울시 공원 음수대 정밀검사는 25개 자치구 공원 아리수음수대를 대상으로 서울물연구원이 171개 항목을 검사해 “적합”으로 공표됐다(자치구별 파일은 이번 조사에서 받지 못함). 언론 보도(연합뉴스 2026-11-11)에는 “25개 자치구 공원 음수대 25곳 171개 항목 모두 적합”으로 표현됐다.</p>
+
+    <h3 id="s3-4">3.4 사례 분석 <span class="tag t-fact">원문 확인</span></h3>
+    <table class="tbl">
+      <thead><tr><th style="width:15%">사례</th><th style="width:19%">날짜·지역·시설</th><th style="width:22%">규모·내용</th><th style="width:18%">원인·조치</th><th style="width:14%">현재 상태</th><th>출처</th></tr></thead>
+      <tbody>
+        <tr>
+          <td><b>1. 인천 공원 음수대 수질 부적합</b></td>
+          <td>2025년 인천시의회 행정사무감사(제9회, 2-2차 상수도사업본부) · 인천광역시 · 상수도 직결형 공원 음수대</td>
+          <td>공원 음수대 <b>3개소 부적합</b> (요구자료 138쪽 공원 음수대 모니터링)</td>
+          <td>상수도사업본부장: 야외 수도꼭지 관리 문제로 답변 → 관리 지자체(구청) 통보 → 조치 확인 → 계속 부적합 시 구청과 협의해 폐지</td>
+          <td><b>조치·폐지 “검토/협의” 단계.</b> 실제 폐지 여부는 확인되지 않음</td>
+          <td>인천광역시의회 회의록</td>
+        </tr>
+        <tr>
+          <td><b>2. 서울시 야외 음수대 동절기 운영 중단</b></td>
+          <td>2026-11-15~2027-03-15 · 서울 전역 · 아리수 야외 음수대</td>
+          <td><b>1,880대</b> 운영 중단 (실내 음수대는 정상 운영)</td>
+          <td><b>동파 예방</b> 목적. 수질오염에 따른 폐쇄가 아님. 급수 차단·잔수 배수·시설 점검·노후 부품 교체, 재가동 전 수질검사</td>
+          <td>계획된 동절기 중단. 현장 여건에 따라 세부 조치는 다를 수 있음</td>
+          <td>서울시 보도자료(2026-11-11) · 연합뉴스(2026-11-11)</td>
+        </tr>
+        <tr>
+          <td><b>3. 청주 구룡산·매봉산 음수대 자외선 살균시설</b></td>
+          <td>2012-10-21 보도 · 충북 청주시 · 등산로 음수대(지하수 이용)</td>
+          <td>도비·시비 <b>3,000만 원</b>, 구룡산·매봉산 등산로 음수대에 자외선 살균기 설치 추진. 청주 12곳 등산로 음수대, 연 6회 검사에서 매번 3~4곳 부적합</td>
+          <td>대장균군 등 부적합 반복 → 자외선 살균기로 세균 차단 기대, 효과 확인 후 확대 계획</td>
+          <td><b>과거 사례(2012).</b> 현재 시설 상태 미확인</td>
+          <td>뉴시스(2012-10-21)</td>
+        </tr>
+        <tr>
+          <td><b>4. 광주 무등산 약수터 수질 부적합</b></td>
+          <td>2024년 7~9월 검사 → 2025-07-11 보도 · 광주광역시 · <b>약수터(먹는물 공동시설, 지하수)</b></td>
+          <td>공동시설 6곳 중 무등산 약수터 3곳 부적합. 시설당 6회 중 청풍쉼터 <b>6회</b>, 산장광장 <b>2회</b>, 증심사입구 <b>1회</b> (총대장균군·분원성대장균군)</td>
+          <td>염소 소독이 없어 미생물 번식·비로 인한 수질 급변 → 끓인 물·먹는샘물 휴대, 적합이어도 음용 자제 권고</td>
+          <td>보도 시점 기준. 이후 조치·현재 상태 미확인</td>
+          <td>국민일보·브릿지경제(2025-07-11)</td>
+        </tr>
+      </tbody>
+    </table>
+    <div class="box b-warn"><span class="bt">사례 해석 원칙</span>① 인천 사례는 폐지 “검토/협의” 단계이며 폐지 확정이 아니다. ② 서울 사례는 동절기 동파 예방 목적의 운영 중단으로 수질오염 폐쇄가 아니다. ③ 청주 사례는 2012년 과거 사례이며 현재 상태를 확인하지 못했다. ④ 광주 사례는 약수터(비소독 지하수)로 상수도 직결형 음수대와 직접 비교하지 않는다.</div>
+    <div class="box b-bad"><span class="bt">추가 사례 조사 결과</span>수질 부적합·위생 문제·동파·시설 고장으로 이용이 제한된 사례를 추가로 찾으려 했으나, 2026-12-30 검색 도구 호출 한도(HTTP 429)로 추가 검색을 수행하지 못했다. 위 4건과 3.3의 서울시 일제점검 외에 새로 검증한 사례는 없다. 확인되지 않은 사건·수치를 생성하지 않았다.</div>
+
+    <h3 id="s3-5">3.5 기존 서비스 분석 및 차별점</h3>
+    <table class="tbl">
+      <thead><tr><th style="width:22%">서비스</th><th>이번 조사에서 확인한 범위</th><th style="width:30%">한계·차별점(제안)</th></tr></thead>
+      <tbody>
+        <tr><td><b>아리수맵 · 서울시 공원 음수대 정밀검사</b></td><td>아리수음수대 위치정보 페이지가 아리수맵(공원 음수대 지도)을 안내. 2026년도 정밀검사: 25개 자치구 공원 아리수음수대, 171항목, 서울물연구원, 판정 “적합” (연 1회)</td><td>위치 중심 + 연 1회 시·구 단위 공표 → <b>시설 단위 검사·위생·운영·조치 이력 연결</b>로 차별화</td></tr>
+        <tr><td><b>K-water 실시간 수도정보(15057290)·상수도 법정수질정보(15090339)</b></td><td>실시간 API: 정수장(생활·공업)만, 잔류염소·pH·탁도 1시간 단위, 인증키 필요(호출 안 함). 상수도 법정수질정보: 지방·광역 수도사업자 정수장·호소수·하천복류수 월별 정보</td><td>정수장·취수시설 중심 → 음수대 단위 정보 공개로 확장(연계 전제)</td></tr>
+        <tr><td><b>국가상수도정보시스템</b></td><td>이번 조사에서 직접 열람하지 못함(공공데이터 15093930 설명에 상세자료조회 URL로 언급)</td><td>추가 분석 필요</td></tr>
+        <tr><td><b>서울 열린데이터광장 OA-20884 (서울시 공원음수대 정보)</b></td><td>데이터셋 메타만 공개: 공개일 2021-05-10, 갱신 2026-12-23, 매주 갱신, 제공부서 서울아리수본부 급수운영과, 내용 “공원음수대의 관리사업소·설치위치·주소”. <b>파일내려받기 목록 “파일 없음”</b></td><td>개별 행 미확보 — 시민 지도에서 실제 음수대 위치 표시 불가</td></tr>
+      </tbody>
+    </table>
+    <p><b>차별점 요약(제안):</b> 단순 지도 서비스 복제가 아니라 <b>수질검사 결과 + 위생관리 이력 + 운영 상태(중단 사유) + 이상징후·담당자 조치 이력</b>을 시설 단위 타임라인으로 연결하는 방식으로 차별화한다.</p>
+  </div>
+</div>
+
+<!-- ===================== 04 데이터 확보 현황 ===================== -->
+<div class="paper">
+  <div class="sec" id="s4" style="margin-top:0">
+    <h2 class="sec-title"><span class="no">04</span>데이터 확보 현황</h2>
+
+    <h3>4.1 데이터 유형 구분 (반드시 분리)</h3>
+    <table class="tbl">
+      <thead><tr><th style="width:24%">데이터 유형</th><th style="width:14%">이번 조사 상태</th><th>내용</th></tr></thead>
+      <tbody>
+        <tr><td><b>A. 정수장 법정검사 데이터</b></td><td><span class="tag t-ok">확보</span></td><td>K-water 정수장 39곳 × 2025년 12개월 = 468건. 월별, 정수장 단위. 개별 음수대 수질이 아님</td></tr>
+        <tr><td><b>B. 음수대 현장 정기검사 데이터</b></td><td><span class="tag t-warn">부분(시 단위)</span></td><td>서울시 공원 음수대 정밀검사(25개 자치구, 171항목, 서울물연구원, 연 1회, “적합”) 공표 확인. 개별 시설 결과·파일 미확보. 2026년 봄 일제점검에서 공원 음수대 수질 5항목(탁도·pH·잔류염소·철·구리) 검사 사실만 확인</td></tr>
+        <tr><td><b>C. 음수대 실시간 센서 데이터</b></td><td><span class="tag t-na">미확보</span></td><td>음수대 실시간 데이터 없음. K-water 실시간 API는 정수장(생활·공업)만 제공. 프로토타입의 실시간 모니터링·AI 이상징후 분석은 <b>시뮬레이션·규칙 기반</b>으로만 구현</td></tr>
+      </tbody>
+    </table>
+    <div class="box b-warn"><span class="bt">적용 원칙</span>정수장의 수질이 적합하다는 이유만으로 특정 음수대의 수질을 적합하다고 판정하지 않는다. 정수장과 음수대의 실제 공급 관계를 확인하지 않았다면 가까운 정수장을 임의로 연결하지 않는다. 확보된 자료가 정수장 단위일 때는 <b>“정수장 최근 수질검사 결과 / 개별 음수대 현장 수질 미확인 / 실시간 센서 미연결”</b>로 표시한다.</div>
+
+    <h3>4.2 확보 데이터: K-water 정수장 법정검사 (2025년, 468건)</h3>
+    <p class="lead">출처: 공공데이터포털 「한국수자원공사_법정수질검사결과_먹는물_정수장」(파일데이터, 2025년 1~12월, 5,200행 × 67열) 중 수도사업자 = “한국수자원공사” 468행. 공식 판정·검출한계 컬럼은 원본에 없어 항목별 기준으로 시스템이 재계산했다(공식 판정 아님).</p>
+    <table class="tbl">
+      <thead><tr><th>항목(키)</th><th>법정 기준(별표1, 수돗물)</th><th>유형</th><th class="r">2025년 최소~최대</th><th class="c">기준 이내</th></tr></thead>
+      <tbody>
+        <tr><td>수소이온농도 pH (ph)</td><td>pH 5.8 이상 8.5 이하</td><td>범위</td><td class="r">6.6 ~ 8.0</td><td class="c"><span class="tag t-ok">468/468</span></td></tr>
+        <tr><td>탁도 (tb)</td><td>0.5 NTU 이하 (수돗물)</td><td>상한</td><td class="r">0.02 ~ 0.29 NTU</td><td class="c"><span class="tag t-ok">468/468</span></td></tr>
+        <tr><td>잔류염소 (cl)</td><td>4.0 mg/L 이하</td><td>상한</td><td class="r">0.37 ~ 1.27 mg/L</td><td class="c"><span class="tag t-ok">468/468</span></td></tr>
+        <tr><td>일반세균 (gb)</td><td>1 mL 중 100 CFU 이하</td><td>상한</td><td class="r">0 CFU/mL</td><td class="c"><span class="tag t-ok">468/468</span></td></tr>
+        <tr><td>총대장균군 (tc)</td><td>100 mL에서 불검출</td><td>불검출</td><td class="r">불검출</td><td class="c"><span class="tag t-ok">468/468</span></td></tr>
+        <tr><td>대장균/분원성대장균군 (ec)</td><td>100 mL에서 불검출</td><td>불검출</td><td class="r">불검출</td><td class="c"><span class="tag t-ok">468/468</span></td></tr>
+        <tr><td>철 (fe)</td><td>0.3 mg/L 이하</td><td>상한</td><td class="r">0 mg/L</td><td class="c"><span class="tag t-ok">468/468</span></td></tr>
+        <tr><td>동(구리) (cu)</td><td>1 mg/L 이하</td><td>상한</td><td class="r">0 ~ 0.04 mg/L</td><td class="c"><span class="tag t-ok">468/468</span></td></tr>
+        <tr><td>납 (pb)</td><td>0.01 mg/L 이하</td><td>상한</td><td class="r">0 mg/L</td><td class="c"><span class="tag t-ok">468/468</span></td></tr>
+        <tr><td>비소 (as)</td><td>0.01 mg/L 이하</td><td>상한</td><td class="r">0 mg/L</td><td class="c"><span class="tag t-ok">468/468</span></td></tr>
+        <tr><td>수은 (hg)</td><td>0.001 mg/L 이하</td><td>상한</td><td class="r">0 mg/L</td><td class="c"><span class="tag t-ok">468/468</span></td></tr>
+        <tr><td>질산성질소 (no3)</td><td>10 mg/L 이하</td><td>상한</td><td class="r">0.2 ~ 5.5 mg/L</td><td class="c"><span class="tag t-ok">468/468</span></td></tr>
+      </tbody>
+    </table>
+    <p class="small"><b>보조 항목(참고):</b> 경도 300 mg/L 이하(수돗물) · 냄새·맛 “적합” — 모두 기준 이내. 원본 CSV의 “불검출”·“적합”은 글자 그대로 보존했고 숫자 0으로 바꾸지 않았다. 빈칸은 “자료 없음”으로 처리했다. 시도별 정수장 수: 경기도 9, 충청남도 6, 경상남도 6, 경상북도 6, 전북특별자치도 4, 전남광주통합특별시 4, 충청북도 2, 강원특별자치도 2. 소재지가 빈칸인 8곳(고산·보령·충주·화순·부안·학야·동화·평림)은 기존 좌표 자료의 주소에서 시도를 보완했다.</p>
+
+    <h3>4.3 요청 19개 필드 확보 점검표</h3>
+    <p class="lead">완전 확보 <b>4개(21.1%)</b> · 부분 확보 <b>12개</b> · 미확보 <b>3개</b> → 부분 포함 확보율 <b>16/19 (84.2%)</b></p>
+    <table class="tbl tight">
+      <thead><tr><th style="width:15%">필드</th><th style="width:11%">상태</th><th>내용</th></tr></thead>
+      <tbody>
+        <tr><td>지역</td><td><span class="tag t-warn">부분</span></td><td>정수장 소재지의 시도(CSV), 서울시 단위 공표자료만 확보. 음수대 단위 지역 없음</td></tr>
+        <tr><td>정수장명</td><td><span class="tag t-ok">확보</span></td><td>K-water 정수장 39곳 (2025년, 468건)</td></tr>
+        <tr><td>음수대 식별번호</td><td><span class="tag t-na">미확보</span></td><td>OA-20884 파일 미제공. 개별 시설 ID 없음</td></tr>
+        <tr><td>음수대 위치</td><td><span class="tag t-na">미확보</span></td><td>개별 음수대 위치 목록 미확보</td></tr>
+        <tr><td>주소 및 좌표</td><td><span class="tag t-warn">부분</span></td><td>정수장 39곳 좌표(OSM 기반, 정확도 한계) 확보. 음수대 주소·좌표 미확보</td></tr>
+        <tr><td>관리기관</td><td><span class="tag t-warn">부분</span></td><td>정수장 수도사업자(한국수자원공사) 확보. 서울시 공원음수대 제공부서(서울아리수본부 급수운영과) 메타만 확인</td></tr>
+        <tr><td>검사일</td><td><span class="tag t-warn">부분</span></td><td>정수장: 검사연월 확보. 음수대: 기사·보고서 수준(날짜 범위)</td></tr>
+        <tr><td>채수일</td><td><span class="tag t-warn">부분</span></td><td>정수장: 채수일자 확보. 음수대 개별 채수일 미확보</td></tr>
+        <tr><td>검사기관</td><td><span class="tag t-warn">부분</span></td><td>서울시 공원음수대 정밀검사 서울물연구원 확인. 정수장 CSV에는 검사기관 컬럼 없음(15090339 API 필드에는 존재, 키 필요)</td></tr>
+        <tr><td>수질검사 항목</td><td><span class="tag t-ok">확보</span></td><td>정수장 CSV 67개 항목(주요 12개 포함)</td></tr>
+        <tr><td>측정값</td><td><span class="tag t-warn">부분</span></td><td>정수장 468건 확보. 음수대 개별 측정값 미확보</td></tr>
+        <tr><td>측정 단위</td><td><span class="tag t-ok">확보</span></td><td>별표1(수돗물) 기준 단위로 정리</td></tr>
+        <tr><td>법정 기준값</td><td><span class="tag t-ok">확보</span></td><td>첨부 PDF 별표1(수돗물) 기준 확인</td></tr>
+        <tr><td>검출한계</td><td><span class="tag t-na">미확보</span></td><td>CSV에 검출한계 컬럼 없음. 정밀검사 파일도 미확보</td></tr>
+        <tr><td>공식 검사 판정</td><td><span class="tag t-warn">부분</span></td><td>정수장 CSV에 판정 컬럼 없음 → 항목별 기준으로 시스템 재계산(공식 판정 아님). 서울시 공원음수대 정밀검사는 시 단위 “적합” 공표만 확인</td></tr>
+        <tr><td>청소 및 시설 점검일</td><td><span class="tag t-warn">부분</span></td><td>개별 일자 미확보. 2026년 봄 일제점검 기간(2.24~3.20)과 지적 245건 집계만 확보</td></tr>
+        <tr><td>운영 상태</td><td><span class="tag t-warn">부분</span></td><td>서울시 야외 음수대 1,880대 동절기 운영 중단(2026-11-15~2027-03-15) 정책 수준. 개별 시설 상태 미확보</td></tr>
+        <tr><td>사용 제한 사유</td><td><span class="tag t-warn">부분</span></td><td>사례 기사·회의록 수준(부적합, 동파, 고장 등). 시설별 미확보</td></tr>
+        <tr><td>조치 결과</td><td><span class="tag t-warn">부분</span></td><td>245건 중 조치완료 182·조치중 63(2026.3월말 기준). 음수대별 조치 이력 미확보</td></tr>
+      </tbody>
+    </table>
+
+    <h3>4.4 공공데이터 7개 자료 접근 결과</h3>
+    <table class="tbl">
+      <thead><tr><th style="width:26%">자료</th><th style="width:15%">결과</th><th>확인 내용</th></tr></thead>
+      <tbody>
+        <tr><td>1. K-water 법정수질검사 결과 먹는물 정수장 (15093930)</td><td><span class="tag t-ok">확보</span></td><td>첨부 CSV와 동일. 2025년, CSV, 연간 갱신, 67개 컬럼 정의 확인</td></tr>
+        <tr><td>2. K-water 실시간 수도정보 수질 조회 (15057290)</td><td><span class="tag t-na">구조 확인·호출 안 함</span></td><td>정수장(생활·공업)만, 잔류염소·pH·탁도 1시간 단위. 공급지역 정수장 코드 조회(법정동–정수장, 정수장 단위). 인증키 필요</td></tr>
+        <tr><td>3. K-water 상수도 법정수질정보 (15090339)</td><td><span class="tag t-na">구조 확인·호출 안 함</span></td><td>지방·광역 수도사업자 월정수장·월호소수·월하천복류수 정보. 검사기관명·채수일자 필드 존재. 정수장·취수시설 단위</td></tr>
+        <tr><td>4. 서울시 공원음수대 정보 조회 (OA-20884)</td><td><span class="tag t-warn">메타만·파일 없음</span></td><td>메타 확인, 파일내려받기 목록 “파일이 없습니다” → 개별 행 확보 불가</td></tr>
+        <tr><td>5. 서울시 공원 음수대 정밀검사 결과</td><td><span class="tag t-warn">부분 확인</span></td><td>2026년도 25개 자치구 공원 아리수음수대, 171항목, 서울물연구원, “적합”. 자치구별 파일 미다운로드</td></tr>
+        <tr><td>6. 국가상수도정보시스템</td><td><span class="tag t-na">미열람</span></td><td>이번 조사에서 직접 열지 못함</td></tr>
+        <tr><td>7. 아리수맵</td><td><span class="tag t-warn">부분 확인</span></td><td>지도 페이지 구조만 확인. 개별 음수대 목록 미확보</td></tr>
+      </tbody>
+    </table>
+
+    <h3>4.5 데이터 한계 및 보완 계획</h3>
+    <table class="tbl">
+      <thead><tr><th style="width:34%">한계</th><th>내용</th><th style="width:26%">보완 계획(제안)</th></tr></thead>
+      <tbody>
+        <tr><td>정수장 ≠ 음수대</td><td>정수장 법정검사는 월 1회·정수장 단위. 공급 관계도 확인되지 않아 임의 연결하지 않음</td><td>지자체 협력으로 음수대–정수장·배수지 공급 매핑 확인</td></tr>
+        <tr><td>음수대 개별 데이터 미확보</td><td>OA-20884 파일 없음, 정밀검사 시 단위 공표만 확인</td><td>서울시·자치구에 개별 행·검사성적서 공개 협의</td></tr>
+        <tr><td>실시간 센서 없음</td><td>K-water 실시간 API는 정수장만, 인증키 필요</td><td>3단계 일부 시설 센서 시범 설치</td></tr>
+        <tr><td>공식 판정·검출한계 컬럼 없음</td><td>항목별 기준으로 시스템 재계산(공식 판정 아님)</td><td>원본 검사성적서 확보 후 공식 판정 병기</td></tr>
+        <tr><td>조사 시점·범위 차이</td><td>서울시 2026(1,000명)과 환경부 2024(7,000가구) 직접 비교 금지. 1,777대·1,880대 합산 금지</td><td>지표별 정의·분모를 화면에 함께 표시</td></tr>
+        <tr><td>추가 사례 검색 미수행</td><td>검색 도구 HTTP 429</td><td>추후 공식 보도자료·회의록 우선 재검색</td></tr>
+        <tr><td>비용·편익</td><td>비용은 가상 가정값, 절감액·편익은 수치화하지 않음</td><td>현업 인터뷰 Q6으로 실제 단가 확인</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- ===================== 05 서비스 설계 ===================== -->
+<div class="paper">
+  <div class="sec" id="s5" style="margin-top:0">
+    <h2 class="sec-title"><span class="no">05</span>서비스 설계</h2>
+
+    <h3>5.1 서비스 개념</h3>
+    <div class="box b-prop">
+      <b>데이터 계층</b>(정수장 법정검사 A · 음수대 현장 검사 B · 센서 C)
+      <div class="flow"><i>→</i></div>
+      <b>서비스 계층</b>(시민용 안심 음수대 지도 · 관리자 모니터링·조치 지원 · 시뮬레이터·규칙 기반 이상징후·비용 분석)
+      <div class="flow"><i>→</i></div>
+      <b>사용자</b>(시민: 운영 상태·검사 결과·청소·점검 확인 / 관리자: 이상징후 확인·현장 점검·운영 제한·재검사·재개)
+    </div>
+    <p>핵심은 데이터가 없는 상태를 숨기지 않는 것이다. 개별 음수대 데이터가 없으면 화면은 “정수장 최근 결과 · 개별 음수대 현장 수질 미확인 · 실시간 센서 미연결”을 그대로 보여주고, 안전 여부를 안내하지 않는다.</p>
+
+    <h3>5.2 시민용 서비스 — 안심 음수대 지도(모바일)</h3>
+    <table class="tbl">
+      <thead><tr><th style="width:22%">항목</th><th>요구사항</th><th style="width:24%">이번 프로토타입 구현</th></tr></thead>
+      <tbody>
+        <tr><td>지도·목록</td><td>지역별 지도, 시설 위치 마커, 클릭 시 상세</td><td>대한민국 외곽 지도 + 가상 음수대 5곳(실제 시설·위치 아님 명시)</td></tr>
+        <tr><td>기본 정보</td><td>명칭·주소·관리기관</td><td>가상 명칭·주소 / 관리기관 미확인 표시</td></tr>
+        <tr><td>운영 상태</td><td>운영 중 / 운영 중단 / 운영 상태 미확인</td><td>수질 배지와 분리 표시</td></tr>
+        <tr><td>수질 정보</td><td>최근 현장 수질검사 결과, 항목별 측정값, 법정 기준, 검사 원문</td><td>기본 상태 “검사 결과 미확인 · 측정값 없음 · 원문 없음”. 시뮬레이션 모드에서만 모의 값(모의 데이터 배지)</td></tr>
+        <tr><td>위생·점검</td><td>최근 청소일, 최근 시설 점검일</td><td>미확인으로 표시</td></tr>
+        <tr><td>신고·연락처</td><td>시설 고장 신고·관리기관 연락처</td><td>공개자료에서 확보하지 못해 “미확인”으로 표시</td></tr>
+        <tr><td>QR 접근</td><td>시설 QR로 상세 화면 진입</td><td>가상 QR(실제 스캔 불가)·“QR 스캔 시뮬레이션” 버튼</td></tr>
+      </tbody>
+    </table>
+    <p class="small"><b>상태 표시 원칙:</b> 운영 상태(운영 중 / 운영 중단 / 운영 상태 미확인)와 수질검사 결과(공식 검사 적합 / 공식 검사 부적합 / 검사 결과 미확인 / 최근 검사 결과 확인 필요)를 서로 다른 배지로 표시한다. 최신 검사일이 없거나 과거 검사값만 있으면 “현재 마시기에 안전하다”고 안내하지 않는다.</p>
+
+    <h3>5.3 관리자용 서비스 — 기능 요구사항</h3>
+    <table class="tbl">
+      <thead><tr><th style="width:5%">No</th><th style="width:24%">메뉴</th><th>핵심 기능·요구사항</th></tr></thead>
+      <tbody>
+        <tr><td>01</td><td>프로젝트 배경 및 문제 정의</td><td>명칭·목적, 공식 서비스 아님 고지, 문제 정의, 4대 가설, 관리자 종합 KPI(실제 확보 데이터만), 데이터 유형 A/B/C 구분</td></tr>
+        <tr><td>02</td><td>시민 이용 실태 및 설문 분석</td><td>서울시 2026 조사 표·그래프(분모 표시), 만족도 추이, 환경부 2024 조사 2021 비교, 중복응답·비교 금지 주의</td></tr>
+        <tr><td>03</td><td>음수대 운영 중단·부적합 사례</td><td>4개 사례 카드(날짜·지역·시설 종류·규모·사유·조치·상태·출처), 타임라인, 추가 사례 미수행 고지</td></tr>
+        <tr><td>04</td><td>전국 정수장 수질 분석</td><td>정수장 39곳 선택, 최근 월 값·판정, 탁도 12개월 그래프(기준선 0.5), 항목별 표, 지역 분포, 측정값 범위</td></tr>
+        <tr><td>05</td><td>지역별 음수대 위치 및 수질 현황</td><td>지도(실제 정수장·가상 음수대 구분), 데이터 미확보 안내, 정수장·음수대 데이터 구분, 공식 집계</td></tr>
+        <tr><td>06</td><td>시설 위생 및 관리 현황</td><td>일제점검 245건 유형별 그래프, 조치 완료율 74.29%, 관리 개선 필요 항목, 수질검사 주기 공백</td></tr>
+        <tr><td>07</td><td>실시간 수질 모니터링 프로토타입</td><td>8개 시나리오 선택 → 관리자·시민 상태 동시 변경, 모의 데이터 배지, 24개 시점 그래프</td></tr>
+        <tr><td>08</td><td>AI 이상징후 분석</td><td>규칙 기반 명시, 정수장 실데이터 규칙 점검, 시뮬레이션 규칙 점검, 담당자 업무 흐름 5단계</td></tr>
+        <tr><td>09</td><td>비용 및 기대효과 분석</td><td>비용 시뮬레이터(입력 11개), 초기 구축비·연간 운영비·시설당·3년/5년 총사업비, A/B 비교, 절감액 미산출 고지</td></tr>
+        <tr><td>10</td><td>가설 검증 및 현업 인터뷰</td><td>A/B/C 실험 설계, 평가지표 8개, 인터뷰 10문항(상태 구분 기록)</td></tr>
+        <tr><td>11</td><td>시스템 구축 로드맵</td><td>5단계, 기존 서비스 차별점</td></tr>
+        <tr><td>12</td><td>데이터 출처 및 검증 내역</td><td>원문 검증 표, 19개 필드 확보 점검표, 공공데이터 7건 접근 결과, 검산 결과, 자료 한계</td></tr>
+      </tbody>
+    </table>
+
+    <h3>5.4 화면 디자인 원칙</h3>
+    <ul>
+      <li>화이트·네이비·블루 중심의 공공서비스·운영관리 대시보드 톤. 과도한 장식보다 데이터·분석 가독성 우선.</li>
+      <li>상태는 색만으로 전하지 않고 반드시 문구 배지를 함께 표시. 공식 자료 / 시뮬레이션 / 제안 / 가설 / 미확보 배지를 구분.</li>
+      <li>모바일 시민 화면은 운영 상태와 수질 판정을 분리한 카드형 상세, QR 진입을 가정.</li>
+      <li>오프라인 실행 가능한 단일 HTML(외부 스크립트·CDN 없음). 인쇄(PDF) 시 A4 문서로 변환 가능.</li>
+    </ul>
+
+    <h3>5.5 법정 수질기준 및 판정 로직</h3>
+    <table class="tbl">
+      <thead><tr><th>항목</th><th>의미(쉬운 말)</th><th>단위</th><th>법정 기준</th><th>유형</th></tr></thead>
+      <tbody>
+        <tr><td>탁도</td><td>물이 흐린 정도</td><td>NTU</td><td>0.5 NTU 이하 (수돗물)</td><td>상한</td></tr>
+        <tr><td>pH(수소이온농도)</td><td>산성·알칼리성 정도</td><td>—</td><td>pH 5.8 이상 8.5 이하</td><td>허용 범위</td></tr>
+        <tr><td>잔류염소</td><td>남아 있는 소독 성분</td><td>mg/L</td><td>4.0 mg/L 이하</td><td>상한(소독제)</td></tr>
+        <tr><td>일반세균</td><td>일반 세균 수</td><td>CFU/mL</td><td>1 mL 중 100 CFU 이하</td><td>상한</td></tr>
+        <tr><td>총대장균군 / 대장균·분원성대장균군</td><td>오염 여부를 알려 주는 세균</td><td>—</td><td>100 mL에서 불검출</td><td>불검출</td></tr>
+        <tr><td>철</td><td>녹슨 물 등에 영향을 주는 금속</td><td>mg/L</td><td>0.3 mg/L 이하</td><td>상한</td></tr>
+        <tr><td>동(구리)</td><td>배관에서 녹아 나올 수 있는 금속</td><td>mg/L</td><td>1 mg/L 이하</td><td>상한</td></tr>
+        <tr><td>납 / 비소</td><td>중금속</td><td>mg/L</td><td>0.01 mg/L 이하</td><td>상한</td></tr>
+        <tr><td>수은</td><td>중금속</td><td>mg/L</td><td>0.001 mg/L 이하</td><td>상한</td></tr>
+        <tr><td>질산성질소</td><td>질소 화합물</td><td>mg/L</td><td>10 mg/L 이하</td><td>상한</td></tr>
+        <tr><td>경도 / 냄새 / 맛 (보조)</td><td>—</td><td>mg/L / —</td><td>경도 300 mg/L 이하(수돗물), 냄새·맛 “적합”</td><td>상한 / 문자열</td></tr>
+      </tbody>
+    </table>
+    <ul>
+      <li>판정 로직: 빈칸 → <b>자료 없음</b> · “불검출”/“적합” 문자열 그대로 판정 · 범위(min≤값≤max) 또는 상한(값≤max) → 기준 이내/초과.</li>
+      <li>공식 검사 판정이 존재하면 원본 판정을 보존하고 시스템 재계산 결과와 별도로 표시한다. 이번 정수장 CSV에는 판정 컬럼이 없어 재계산 결과만 “시스템 판정”으로 표시한다.</li>
+      <li>불검출을 숫자 0으로 바꾸지 않고, 빈칸·미측정값을 정상 수치로 처리하지 않는다.</li>
+      <li>일부 수질 항목만 확인했다고 전체 음용 적합 판정을 내리지 않으며, 법정 수질검사를 대체하지 않는다.</li>
+    </ul>
+  </div>
+</div>
+
+<!-- ===================== 06 주요 기능 상세 ===================== -->
+<div class="paper">
+  <div class="sec" id="s6" style="margin-top:0">
+    <h2 class="sec-title"><span class="no">06</span>주요 기능 상세</h2>
+
+    <h3>6.1 실시간 수질 측정 시뮬레이터 <span class="tag t-sim">시뮬레이션</span></h3>
+    <p class="lead">현장 센서 설치를 가정한 프로토타입. 실제 데이터와 혼동하지 않도록 시뮬레이션 모드를 독립 구성하고, 켜져 있는 동안 관리자·시민 화면에 “모의 데이터” 배지를 표시한다. 시나리오를 끄면 실제 데이터 상태(개별 음수대: 미확인·미연결)로 돌아간다.</p>
+    <table class="tbl">
+      <thead><tr><th style="width:24%">시나리오</th><th>가상 센서·상태 변화</th><th style="width:30%">시민 화면 표시</th></tr></thead>
+      <tbody>
+        <tr><td>탁도 변화</td><td>탁도가 13번째 시점부터 상승해 최종 0.776 NTU (기준 0.5 초과)</td><td>모의 값 + 기준 초과 배지, “안전 보증 아님” 안내</td></tr>
+        <tr><td>pH 허용 범위 이탈</td><td>pH가 13번째 시점부터 상승해 최종 9.14 (허용 8.5 초과)</td><td>모의 값 + 기준 초과 배지</td></tr>
+        <tr><td>잔류염소 변화</td><td>잔류염소가 13번째 시점부터 감소해 최종 0.06 mg/L</td><td>모의 값 + 자체 감지 임계(0.2) 주의 신호</td></tr>
+        <tr><td>센서 통신 오류</td><td>16번째 시점부터 값 없음</td><td>“센서 통신 오류 — 값 없음”, 값 없음은 정상이 아님 안내</td></tr>
+        <tr><td>검사 결과 미확보</td><td>센서 정상, 현장 검사 기록 없음</td><td>“검사 결과 미확보”, 수질 상태 안내 불가</td></tr>
+        <tr><td>최근 검사 결과 확인 필요</td><td>마지막 검사 14개월 전(모의)</td><td>“최근 검사 결과 확인 필요”, 현재 안전 여부 안내 안 함</td></tr>
+        <tr><td>음수대 시설 고장</td><td>운영 상태 “운영 중단 — 시설 고장”</td><td>운영 중단 배지, 수질과 별개로 이용 불가 안내</td></tr>
+        <tr><td>동절기 운영 중단</td><td>운영 상태 “운영 중단 — 동절기 동파 예방”</td><td>동절기 중단 안내, 수질오염 폐쇄 아님 명시</td></tr>
+      </tbody>
+    </table>
+
+    <h3>6.2 AI 기반 이상징후 분석 <span class="tag t-prop">규칙 기반 프로토타입</span></h3>
+    <p class="lead">AI 학습용 실제 시계열 데이터가 부족하므로 AI 모델을 학습했다고 주장하지 않는다. 사람이 정한 규칙(이동평균·급변·추세·결측·일정 누락)으로 이상징후를 찾고 담당자 확인을 지원하는 규칙 기반 프로토타입이다. AI는 수질 안전성을 최종 판정하지 않는다.</p>
+    <table class="tbl">
+      <thead><tr><th style="width:12%">구분</th><th style="width:26%">기능</th><th>규칙·임계값</th></tr></thead>
+      <tbody>
+        <tr><td rowspan="4">정수장 실데이터<br>(2025년 12개월)</td><td>이동평균 기반 수질 변화 탐지</td><td>해당 월 탁도가 직전 3개월 평균과 0.05 NTU 이상 차이</td></tr>
+        <tr><td>급격한 탁도 변화 탐지</td><td>전월 대비 |Δ| ≥ 0.05 NTU 또는 1.6배 이상 상승</td></tr>
+        <tr><td>잔류염소 추세 분석</td><td>전월 대비 30% 이상 감소</td></tr>
+        <tr><td>검사 일정·점검 누락 탐지</td><td>정수장 원본은 39곳 모두 12개월이 있어 결측 없음(시뮬레이션에서 구현)</td></tr>
+        <tr><td rowspan="2">시뮬레이션<br>시계열</td><td>센서 결측·통신 오류 탐지</td><td>최근 구간 값 없음(null)</td></tr>
+        <tr><td>반복 이상 시설 식별</td><td>같은 시점에 비정보성 규칙 3개 이상 동시 발생 → “복합 이상 패턴”</td></tr>
+      </tbody>
+    </table>
+    <div class="box b-info"><span class="bt">실데이터 규칙 적용 결과</span>정수장 39곳 중 규칙에 걸린 정수장 <b>15곳</b>, 감지 <b>32건</b>. 2건 이상 정수장 <b>9곳</b>(별량 6, 운문 4, 화순 3, 금산 3, 고산 2, 충주 2, 부안 2, 자인 2, 연초 2). 이는 점검 우선순위를 위한 신호이며 법적 기준 위반 판정이 아니다.</div>
+    <h4>업무 흐름</h4>
+    <div class="flow">
+      <span class="on">이상징후 감지(규칙 기반)</span><i>→</i><span>담당자 확인</span><i>→</i><span>현장 점검</span><i>→</i><span>운영 제한 및 재검사</span><i>→</i><span>공식 운영 재개</span>
+    </div>
+    <p class="small">최종 운영 제한·재개 권한은 담당 기관에 있으며, 프로토타입의 흐름 진행은 시뮬레이션이다.</p>
+
+    <h3>6.3 비용 분석 시뮬레이터 <span class="tag t-sim">가상 가정값</span></h3>
+    <table class="tbl">
+      <thead><tr><th style="width:50%">입력 항목 (기본값은 모두 가상 가정값)</th><th>기본값(예시)</th></tr></thead>
+      <tbody>
+        <tr><td>시범사업 대상 시설 수</td><td>30곳</td></tr>
+        <tr><td>시설별 센서 설치비</td><td>3,000,000원</td></tr>
+        <tr><td>시설당 연간 센서 유지관리비</td><td>300,000원</td></tr>
+        <tr><td>시설당 연간 통신비</td><td>120,000원</td></tr>
+        <tr><td>연간 데이터 연계 비용(총액)</td><td>20,000,000원</td></tr>
+        <tr><td>정기검사 비용(시설당 1회) / 연간 정기검사 횟수</td><td>500,000원 / 4회 (횟수는 비교를 위해 추가한 가정 항목)</td></tr>
+        <tr><td>연간 시설 점검 인건비(총액)</td><td>60,000,000원</td></tr>
+        <tr><td>시설당 QR 안내판 설치비</td><td>150,000원</td></tr>
+        <tr><td>플랫폼 개발비 — 센서 연계형 / QR·정기검사 공개형</td><td>120,000,000원 / 40,000,000원</td></tr>
+      </tbody>
+    </table>
+    <table class="tbl">
+      <thead><tr><th>산출 항목</th><th>계산식</th></tr></thead>
+      <tbody>
+        <tr><td>초기 구축비 (센서 설치형 A)</td><td>n × (센서 설치비 + QR 설치비) + 플랫폼 개발비 A</td></tr>
+        <tr><td>연간 운영비 (A)</td><td>n × (유지관리비 + 통신비) + 데이터 연계 비용 + n × 정기검사비 × 연간 검사 횟수 + 점검 인건비</td></tr>
+        <tr><td>시설당 연간 관리비용 (A)</td><td>연간 운영비 A ÷ n</td></tr>
+        <tr><td>3년 / 5년 총사업비 (A)</td><td>초기 구축비 A + 연간 운영비 A × 3(5)</td></tr>
+        <tr><td>비교안 (정기검사·QR 공개형 B)</td><td>초기 B = n × QR 설치비 + 플랫폼 개발비 B · 연간 B = n × 정기검사비 × 검사 횟수 + 점검 인건비 · 3년/5년 동일</td></tr>
+      </tbody>
+    </table>
+    <div class="box b-warn"><span class="bt">절감액·편익 산출 금지 원칙</span>실제 비용 자료가 확보되지 않았으므로 입력값은 사용자가 바꿀 수 있는 가상 가정값으로 표시한다. <b>검증된 절감 데이터가 있을 때만</b> 비용 절감액을 산출하며, 현재는 산출하지 않는다. 시민 신뢰 향상, 이용률 증가, 생수 구매 감소 등의 편익도 임의로 수치화하지 않는다.</div>
+  </div>
+</div>
+
+<!-- ===================== 07 가설 검증 ===================== -->
+<div class="paper">
+  <div class="sec" id="s7" style="margin-top:0">
+    <h2 class="sec-title"><span class="no">07</span>가설 검증 계획</h2>
+    <p class="lead">수질정보 제공이 실제 이용 행동에 미치는 영향을 검증하기 위한 실험 계획. <b>실제 검증 이전에는 어떠한 개선 효과도 달성했다고 표현하지 않는다.</b></p>
+
+    <h3>7.1 비교 집단 설계</h3>
+    <table class="tbl">
+      <thead><tr><th style="width:10%">집단</th><th style="width:30%">제공 정보</th><th>검증 대상 가설</th></tr></thead>
+      <tbody>
+        <tr><td><b>A</b></td><td>기존 음수대 안내판 유지 (대조군)</td><td>기준선</td></tr>
+        <tr><td><b>B</b></td><td>최근 수질검사 결과와 QR코드 제공</td><td>H1 (수질정보 공개 → 신뢰도)</td></tr>
+        <tr><td><b>C</b></td><td>수질검사 결과 + 위생점검 이력 + 운영정보까지 제공</td><td>H2 (관리 이력 공개 → 이용 의향)</td></tr>
+      </tbody>
+    </table>
+    <ul>
+      <li>동일하거나 유사한 조건의 음수대를 비교하고, 날씨·방문객 수·위치·운영시간 등 혼란 변수를 고려한다.</li>
+      <li>단계적 배치 또는 교차 설계를 검토하고, 사전(pre) 측정값을 확보한다.</li>
+      <li>H3(정수장 대표성 한계)은 음수대 현장 검사값과 정수장 검사값을 비교할 수 있는 자료가 확보된 뒤 검증한다.</li>
+      <li>H4(센서·이상징후 분석 → 대응시간 단축)는 3단계 시범사업에서 이상징후 감지~조치 완료 시간을 기록해 검증한다.</li>
+    </ul>
+
+    <h3>7.2 평가지표</h3>
+    <table class="tbl">
+      <thead><tr><th style="width:28%">지표</th><th>측정 방법(안)</th><th style="width:22%">현재 상태</th></tr></thead>
+      <tbody>
+        <tr><td>수질정보 QR코드 조회수</td><td>QR 링크 접속 수</td><td><span class="tag t-na">측정 전</span></td></tr>
+        <tr><td>실제 음수대 이용 횟수</td><td>센서 카운트 또는 현장 관찰</td><td><span class="tag t-na">측정 전</span></td></tr>
+        <tr><td>방문객 대비 이용 비율</td><td>이용 횟수 ÷ 방문객 수</td><td><span class="tag t-na">측정 전</span></td></tr>
+        <tr><td>시민 신뢰도</td><td>설문(사전·사후)</td><td><span class="tag t-na">측정 전</span></td></tr>
+        <tr><td>재이용 의향</td><td>설문(사전·사후)</td><td><span class="tag t-na">측정 전</span></td></tr>
+        <tr><td>시설 점검 누락 건수</td><td>점검 이력 대비 계획</td><td><span class="tag t-na">측정 전</span></td></tr>
+        <tr><td>이상징후 확인 및 대응시간</td><td>감지~담당자 확인~조치 완료 로그</td><td><span class="tag t-na">측정 전</span></td></tr>
+        <tr><td>운영 중단 관련 민원</td><td>민원 접수 건수</td><td><span class="tag t-na">측정 전</span></td></tr>
+      </tbody>
+    </table>
+
+    <h3>7.3 해석 원칙</h3>
+    <ul>
+      <li>이용 경험·이용 의향·만족도·인식 변화는 서로 다른 지표이며 동일한 의미로 해석하지 않는다.</li>
+      <li>서울시 조사(2026, 1,000명)와 환경부 조사(2024, 7,000가구)의 수치를 직접 비교하지 않는다.</li>
+      <li>관찰된 변화가 정보 제공 때문인지 다른 요인(날씨, 계절, 시설 개선) 때문인지 구분해 해석한다.</li>
+      <li>결과가 나오기 전까지 “개선 효과 달성” 문구를 사용하지 않는다.</li>
+    </ul>
+  </div>
+</div>
+
+<!-- ===================== 08 로드맵 ===================== -->
+<div class="paper">
+  <div class="sec" id="s8" style="margin-top:0">
+    <h2 class="sec-title"><span class="no">08</span>사업 추진 로드맵</h2>
+    <table class="tbl">
+      <thead><tr><th style="width:8%">단계</th><th style="width:26%">내용</th><th style="width:20%">산출물</th><th style="width:18%">전제조건</th><th>현재 상태</th></tr></thead>
+      <tbody>
+        <tr><td><b>1단계</b></td><td>공개데이터 활용 프로토타입 구축 — 정수장 수질검사와 공개된 음수대 위치·검사 결과를 각각 시각화</td><td>프로토타입 대시보드·기획안·검증 문서</td><td>공개데이터 접근</td><td><span class="tag t-ok">현재</span> 정수장 시각화 완료. 음수대 위치·개별 검사 결과 미확보</td></tr>
+        <tr><td><b>2단계</b></td><td>지자체 협력을 통한 실제 음수대별 검사자료와 위생관리 이력 연계</td><td>음수대별 검사·점검 이력 DB, 시민 화면 실데이터</td><td>지자체·관리주체 협력</td><td><span class="tag t-prop">제안</span></td></tr>
+        <tr><td><b>3단계</b></td><td>일부 시설에 현장 센서를 설치하고 실시간 수질 변화 탐지 기능 검증</td><td>센서 시범 운영 결과, 이상징후 규칙 검증</td><td>예산·설치 부지·유지관리 체계</td><td><span class="tag t-prop">제안</span> 현재는 시뮬레이터·규칙 기반</td></tr>
+        <tr><td><b>4단계</b></td><td>정보 제공 효과 및 비용 대비 편익 평가</td><td>A/B/C 실험 결과, 비용·편익 분석</td><td>2~3단계 데이터</td><td><span class="tag t-prop">제안</span> 검증 전에는 효과 미주장</td></tr>
+        <tr><td><b>5단계</b></td><td>시범사업 성과에 따라 적용 지역 확대 검토</td><td>확대 적용 계획</td><td>4단계 성과</td><td><span class="tag t-prop">제안</span></td></tr>
+      </tbody>
+    </table>
+    <p class="small">기존 아리수맵·국가상수도정보시스템의 기능 분석과 차별점은 3.5에 정리했다. 단순 지도 서비스 복제가 아니라 수질정보·위생관리·운영정보·담당자 조치 이력을 연결하는 방식으로 차별화한다.</p>
+  </div>
+</div>
+
+<!-- ===================== 09 비용 ===================== -->
+<div class="paper">
+  <div class="sec" id="s9" style="margin-top:0">
+    <h2 class="sec-title"><span class="no">09</span>비용 및 경제성 접근</h2>
+    <p class="lead">이번 단계에서는 실제 단가 자료가 없으므로 비용을 결론내지 않고, 입력값을 바꿔 볼 수 있는 시뮬레이터와 항목 정의만 제시한다.</p>
+    <h3>9.1 비용 항목</h3>
+    <ul>
+      <li>초기: 시설별 센서 설치비, QR 안내판 설치비, 플랫폼 개발비(센서 연계형 / QR·정기검사 공개형)</li>
+      <li>운영: 연간 센서 유지관리비, 통신비, 데이터 연계 비용, 정기검사 비용 × 연간 검사 횟수, 시설 점검 인건비</li>
+    </ul>
+    <h3>9.2 비교 구조</h3>
+    <table class="tbl">
+      <thead><tr><th>비교안</th><th>초기 구축비</th><th>연간 운영비</th><th>특징</th></tr></thead>
+      <tbody>
+        <tr><td>A. 센서 설치형</td><td>대상 수 × (센서 + QR) + 플랫폼 개발비</td><td>대상 수 × (유지관리 + 통신) + 데이터 연계 + 검사비 + 인건비</td><td>실시간 데이터 확보 가능, 비용·유지관리 부담 큼</td></tr>
+        <tr><td>B. 정기검사·QR 공개형</td><td>대상 수 × QR + 공개형 플랫폼 개발비</td><td>대상 수 × 정기검사비 × 횟수 + 인건비</td><td>센서 없이 검사 결과·이력 공개 중심, 비용 낮음</td></tr>
+      </tbody>
+    </table>
+    <div class="box b-warn"><span class="bt">경제성 결론 유보</span>기본 입력값은 모두 가상 가정값이며 실제 단가가 아니다. 검증된 절감 데이터가 없으므로 절감액을 산출하지 않고, 시민 신뢰 향상·이용률 증가·생수 구매 감소 같은 편익도 수치화하지 않는다. 실제 단가는 현업 인터뷰(부록 C Q6)로 확인한다.</div>
+  </div>
+</div>
+
+<!-- ===================== 10 기대효과 ===================== -->
+<div class="paper">
+  <div class="sec" id="s10" style="margin-top:0">
+    <h2 class="sec-title"><span class="no">10</span>기대효과 및 성과지표</h2>
+    <p class="lead">아래 효과는 모두 <b>가설 또는 기대효과(제안)</b>이며 검증 전에는 달성했다고 표현하지 않는다.</p>
+    <table class="tbl">
+      <thead><tr><th style="width:18%">구분</th><th style="width:30%">기대효과(가설)</th><th>성과지표 후보</th><th style="width:20%">현재 상태</th></tr></thead>
+      <tbody>
+        <tr><td>시민</td><td>수질·위생·운영 정보 접근성 향상, 신뢰도·이용 의향 제고</td><td>QR 조회수, 신뢰도, 재이용 의향, 방문객 대비 이용 비율</td><td><span class="tag t-hyp">미검증</span></td></tr>
+        <tr><td>관리</td><td>점검 누락·이상징후 조기 발견, 대응시간 단축</td><td>점검 누락 건수, 이상징후 확인·대응시간, 반복 이상 시설 수</td><td><span class="tag t-hyp">미검증</span></td></tr>
+        <tr><td>운영</td><td>음수대별 이력 관리, 운영 중단 관련 민원 감소</td><td>운영 중단 관련 민원, 시설별 조치 이력 확보율</td><td><span class="tag t-hyp">미검증</span></td></tr>
+      </tbody>
+    </table>
+    <div class="box b-info"><span class="bt">현재 시점에서 확인된 “성과”</span>이번 단계에서 달성한 것은 효과가 아니라 <b>데이터 확보 현황의 정직한 진단(완전 확보 4/19)과 프로토타입·검증 체계 마련</b>이다.</div>
+  </div>
+</div>
+
+<!-- ===================== 11 리스크 ===================== -->
+<div class="paper">
+  <div class="sec" id="s11" style="margin-top:0">
+    <h2 class="sec-title"><span class="no">11</span>리스크 및 대응</h2>
+    <table class="tbl">
+      <thead><tr><th style="width:26%">리스크</th><th>내용</th><th style="width:36%">대응</th></tr></thead>
+      <tbody>
+        <tr><td>정수장 값의 음수대 오인</td><td>정수장 검사값을 개별 음수대 측정값처럼 표시하면 오해 발생</td><td>데이터 유형 A/B/C 배지, 공급 관계 미확인 시 연결 금지, “정수장 최근 결과·개별 음수대 미확인·실시간 미연결” 표시</td></tr>
+        <tr><td>음수대 개별 데이터 부재</td><td>개별 위치·검사 결과·점검 이력 없음</td><td>가상 음수대·시뮬레이션을 실제와 분리해 “가상 예시·모의 데이터” 상시 표시, 2단계에서 지자체 협력</td></tr>
+        <tr><td>안전 오인</td><td>정보가 없는데 “안전”으로 읽힐 수 있음</td><td>수질 정보가 없거나 과거 값만 있으면 안전 안내 금지, “안전 여부를 보증하지 않습니다” 문구</td></tr>
+        <tr><td>부적합 정보 공개 파장</td><td>부적합 게시가 시민 불안·낙인으로 이어질 수 있음(인천 회의록 지적)</td><td>공식 검사·공식 절차 중심 안내, AI는 보조, 검사 시점·범위 명시, 운영 상태와 수질 상태 분리</td></tr>
+        <tr><td>조사 수치 오용</td><td>분모가 다른 수치, 범위가 다른 집계를 비교·합산</td><td>지표 종류·분모·조사 범위 명시, 직접 비교 금지 문구, 1,777대·1,880대 합산 금지, 245건(지적 건수)과 부적합 혼동 금지</td></tr>
+        <tr><td>비용·편익 과장</td><td>가정값을 실제 단가처럼 제시하거나 절감액을 만들어 냄</td><td>가상 가정값 명시, 검증된 절감 데이터 전까지 절감액 미산출, 편익 비수치화</td></tr>
+        <tr><td>AI 과신</td><td>규칙 기반 신호를 AI 판정으로 오인</td><td>“규칙 기반 프로토타입·학습 모델 아님·최종 판정 아님” 명시, 업무 흐름으로 담당자 확인 연결</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- ===================== 12 향후 계획 ===================== -->
+<div class="paper">
+  <div class="sec" id="s12" style="margin-top:0">
+    <h2 class="sec-title"><span class="no">12</span>향후 추진 계획 및 협의 사항</h2>
+    <table class="tbl">
+      <thead><tr><th style="width:22%">시기(안)</th><th>추진 내용</th><th style="width:28%">협의 대상·산출물</th></tr></thead>
+      <tbody>
+        <tr><td>즉시</td><td>현업 인터뷰 실시 — 공급 관계, 현장 검사자료, 관리 주체, 검사 주기, 센서 비용, 법적 책임 확인</td><td>부록 C 질문지, 인터뷰 기록표</td></tr>
+        <tr><td>즉시</td><td>데이터 개방 협의 — OA-20884 개별 행, 자치구별 정밀검사 파일, 음수대별 점검·조치 이력 확보 가능성 확인</td><td>서울시·자치구·서울아리수본부</td></tr>
+        <tr><td>단기</td><td>시범 대상 선정 — 동일 조건 음수대 A/B/C 3군 설계, 사전 측정</td><td>실험 계획서</td></tr>
+        <tr><td>중기</td><td>2단계 연계 — 음수대별 검사·위생 이력 DB, 시민 화면 실데이터 전환</td><td>데이터 연계 명세</td></tr>
+        <tr><td>중기</td><td>3단계 센서 시범 — 소수 시설 설치, 규칙 기반 이상징후 검증</td><td>시범 운영 결과 보고서</td></tr>
+      </tbody>
+    </table>
+    <h3>주요 협의(인터뷰) 질문 요약 — 전체는 부록 C</h3>
+    <ol>
+      <li>정수장과 개별 음수대의 공급 관계를 매핑할 수 있는가?</li>
+      <li>음수대 현장 검사자료를 확보할 수 있는가?</li>
+      <li>시설 관리 주체와 검사 책임자는 누구인가?</li>
+      <li>법정 검사 대상 및 검사 주기는 어떻게 되는가?</li>
+      <li>실시간 측정이 가능한 항목은 무엇인가?</li>
+      <li>센서 도입 및 유지 비용은 얼마인가?</li>
+      <li>기존 수질정보 시스템과 중복되는 기능이 있는가?</li>
+      <li>수질정보 공개 시 법적 책임과 사용자 오해 가능성은 무엇인가?</li>
+      <li>시민이 음수대 이용을 망설이는 실제 이유가 무엇인가?</li>
+      <li>실제 이용 횟수나 민원 관련 데이터를 확보할 수 있는가?</li>
+    </ol>
+
+    <div class="signoff">
+      <div>작성자 (인턴 개인 기획)</div>
+      <div>검토 (현업 담당자)</div>
+      <div>승인 (해당 없음 · 개인 연구 시안)</div>
+    </div>
+    <div class="footer-note">
+      본 기획안은 한국수자원공사의 공식 서비스가 아닌 개인 연구·실습 시안입니다. · 자료: 공공데이터포털 「한국수자원공사_법정수질검사결과_먹는물_정수장」(2025년 1~12월) · 기준: 먹는물 수질기준 및 검사 등에 관한 규칙 별표1(수돗물) · 외부 출처는 2026-12-30 원문 확인, 상세는 부록 A.
+    </div>
+  </div>
+</div>
+
+<!-- ===================== 부록 A ===================== -->
+<div class="paper">
+  <div class="sec" id="a" style="margin-top:0">
+    <h2 class="sec-title"><span class="no">부록 A</span>데이터 출처 및 원문 검증 내역</h2>
+    <p class="lead">확인일 2026-12-30. 모든 URL을 이 날짜에 직접 열어 확인했다.</p>
+    <table class="tbl">
+      <thead><tr><th style="width:6%">#</th><th style="width:28%">자료</th><th style="width:15%">확인 결과</th><th>확인 내용</th></tr></thead>
+      <tbody>
+        <tr><td>A</td><td>서울시 보도자료 「서울시민 4명 중 3명 아리수 마신다…」 (2026-11-06, 2026년 서울시민 먹는 물 소비패턴 조사)<br><span class="small">arisu.seoul.go.kr/home/sub?dsn=1794901586-919-804&amp;menukey=7205&amp;mode=view</span></td><td><span class="tag t-ok">원문 확인</span></td><td>조사 개요, 3.1의 10개 수치, 만족도 추이, 참고 지표 모두 확인</td></tr>
+        <tr><td>B</td><td>서울시의회 제335회 임시회 아리수본부 업무보고 PDF (14쪽)<br><span class="small">ms.smc.seoul.kr/attach/record/SEOUL/appendix/a11/A0071536.pdf</span></td><td><span class="tag t-ok">PDF 본문 확인</span></td><td>1,777대, 2026.2.24~3.20, 지적 245건(114·55·47·29), 조치완료 182·조치중 63, 수질 5항목, 수질검사 주기 조정안. 일부 한글 깨짐이 있어 숫자·표제 중심 확인</td></tr>
+        <tr><td>C</td><td>KDI 경제교육·정보센터 「2024 수돗물 먹는 실태조사 결과 공개」(환경부 보도자료 PDF, 2024-12-05)<br><span class="small">eiec.kdi.re.kr/policy/materialView.do?num=260621</span></td><td><span class="tag t-ok">PDF 본문 확인</span></td><td>7,000가구, 2024.4.22~6.30, 3.2의 수치, 만족 58.2%(매우 6.8+약간 51.4), 중복응답 합계 130.5%(2021 119.6%)</td></tr>
+        <tr><td>1</td><td>인천광역시의회 회의록 — 제9회 2025년도 행정사무감사 2-2차 상수도사업본부<br><span class="small">record.icouncil.go.kr/assem/viewer.do?cdCode=K106H20250H00002-2</span></td><td><span class="tag t-ok">원문 확인</span></td><td>“공원 음수대 모니터링 3군데 부적합”, 야외 수도꼭지 관리 문제, 구청 통보, 계속 부적합 시 구청과 협의해 폐지 답변</td></tr>
+        <tr><td>2</td><td>서울시 보도자료 「올해 더 많이 찾은 ‘아리수 음수대’…15일부터 겨울채비로 일시 중단」(2026-11-11)<br><span class="small">seoul.go.kr/news/news_report.do?bbsNo=158&amp;nttNo=470062</span></td><td><span class="tag t-ok">원문 확인</span></td><td>1,880대, 2026-11-15~2027-03-15, 동파 예방, 실내 정상 운영, 25개 자치구 공원 음수대 25곳 171항목 적합</td></tr>
+        <tr><td>3</td><td>연합뉴스 「아리수 야외음수대, 15일부터 동절기 운영 중단…“동파 예방”」(2026-11-11)<br><span class="small">yna.co.kr/amp/view/AKR20261110148800004</span></td><td><span class="tag t-ok">원문 확인</span></td><td>2와 동일 수치 교차 확인</td></tr>
+        <tr><td>4</td><td>뉴시스 「구룡산·매봉산 음수대, 급수중단 사라진다」(2012-10-21)<br><span class="small">mobile.newsis.com/view/NISX20121021_0011540464</span></td><td><span class="tag t-ok">원문 확인</span></td><td>3,000만 원, 지하수 등산로 음수대, 연 6회 검사, 3~4곳 부적합. 과거 기사(2012) 확인</td></tr>
+        <tr><td>5</td><td>국민일보 「“여름철 약수터 이용 조심” 대장균 등 미생물 번식 왕성」(2025-07-11)<br><span class="small">kmib.co.kr/article/20250711500330</span></td><td><span class="tag t-ok">원문 확인</span></td><td>무등산 약수터 3곳 부적합: 청풍쉼터 6회, 산장광장 2회, 증심사입구 1회. 항목 총대장균군·분원성대장균군</td></tr>
+        <tr><td>6</td><td>브릿지경제 「“여름철 약수터 음용, 반드시 수질 확인하세요”」(2025-07-11)<br><span class="small">viva100.com/article/20250711500158</span></td><td><span class="tag t-ok">원문 확인</span></td><td>5와 동일 수치 교차 확인</td></tr>
+        <tr><td>7</td><td>서울아리수본부 「수도꼭지 정밀검사 결과(연간) — 2026년도」<br><span class="small">arisu.seoul.go.kr/home/sub?menukey=8330</span></td><td><span class="tag t-ok">원문 확인</span></td><td>25개 자치구 공원 아리수음수대, 171항목, 서울물연구원, 판정 “적합”. 자치구별 파일 미다운로드</td></tr>
+        <tr><td>D1</td><td>공공데이터포털 — K-water 법정수질검사 결과 먹는물 정수장 (15093930)</td><td><span class="tag t-ok">확보</span></td><td>첨부 CSV와 동일, 2025년, CSV, 67개 컬럼 정의</td></tr>
+        <tr><td>D2</td><td>공공데이터포털 — K-water 실시간 수도정보 수질 조회 (15057290)</td><td><span class="tag t-na">구조 확인·키 필요</span></td><td>정수장(생활·공업)만, 잔류염소·pH·탁도 1시간 단위, 공급지역 정수장 코드 조회</td></tr>
+        <tr><td>D3</td><td>공공데이터포털 — K-water 상수도 법정수질정보 (15090339)</td><td><span class="tag t-na">구조 확인·키 필요</span></td><td>지방/광역 수도사업자 정수장·호소수·하천복류수 월별 정보, 검사기관명 필드 존재</td></tr>
+        <tr><td>D4</td><td>서울 열린데이터광장 — 서울시 공원음수대 정보 조회 (OA-20884)</td><td><span class="tag t-warn">메타만·파일 없음</span></td><td>공개일 2021-05-10, 갱신 2026-12-23, 매주, 제공부서 서울아리수본부 급수운영과. 파일내려받기 “파일 없음”</td></tr>
+        <tr><td>D5</td><td>서울시 공원 음수대 정밀검사 결과 (arisu)</td><td><span class="tag t-warn">부분 확인</span></td><td>7과 동일</td></tr>
+        <tr><td>D6</td><td>국가상수도정보시스템 (waternow.go.kr)</td><td><span class="tag t-na">미열람</span></td><td>이번 조사에서 직접 열지 못함</td></tr>
+        <tr><td>D7</td><td>아리수맵 (arisu.seoul.go.kr/arisumap/)</td><td><span class="tag t-warn">부분 확인</span></td><td>지도 페이지 구조만 확인, 개별 음수대 목록 미확보</td></tr>
+        <tr><td>X1</td><td>추가 사례 검색</td><td><span class="tag t-bad">미수행</span></td><td>검색 도구 호출 한도(HTTP 429)로 추가 검색을 못 함</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- ===================== 부록 B ===================== -->
+<div class="paper">
+  <div class="sec" id="b" style="margin-top:0">
+    <h2 class="sec-title"><span class="no">부록 B</span>검증 결과 및 검산</h2>
+    <p class="lead">검증일 2026-12-30 · Node.js v26.14.0 · `tools/verify.js`(정적 38개 항목) + jsdom DOM 스모크 테스트 24개 항목 + 실제 브라우저 렌더링 확인</p>
+
+    <h3>B.1 정적 검증 — 38 / 38 통과</h3>
+    <table class="tbl">
+      <thead><tr><th style="width:36%">검증 항목</th><th style="width:26%">결과</th><th>근거</th></tr></thead>
+      <tbody>
+        <tr><td>원본 CSV K-water 행 수</td><td><b>468행</b></td><td>수도사업자 = “한국수자원공사” 필터 (39곳 × 12개월)</td></tr>
+        <tr><td>원본 CSV ↔ 앱 데이터 값 일치</td><td><b>7,020개 값 비교, 불일치 0</b></td><td>468행 × (채수일자 + 항목 14개)</td></tr>
+        <tr><td>주요 12항목 기준 이내</td><td><b>468 / 468건</b>, 기준 초과 0건</td><td>별표1 기준 재계산</td></tr>
+        <tr><td>지적사항 유형 합</td><td><b>114+55+47+29 = 245</b></td><td>전체 지적 245건과 일치</td></tr>
+        <tr><td>조치 완료 + 조치 중</td><td><b>182+63 = 245</b></td><td>일치</td></tr>
+        <tr><td>조치 완료율</td><td><b>74.29%</b></td><td>182 ÷ 245 × 100 = 74.2857…</td></tr>
+        <tr><td>요청 필드 점검표</td><td>19개 = 확보 4 · 부분 12 · 미확보 3</td><td>확보율 완전 21.1%, 부분 포함 84.2%</td></tr>
+        <tr><td>서울시 조사·환경부 조사 수치</td><td>본문 표와 일치</td><td><code>verified_facts.json</code> 값 검증</td></tr>
+        <tr><td>오프라인 실행</td><td>외부 &lt;script src&gt; / &lt;link href&gt; 없음</td><td>단일 HTML에 데이터 포함</td></tr>
+      </tbody>
+    </table>
+
+    <h3>B.2 DOM 스모크 테스트 — 24 / 24 통과 (jsdom)</h3>
+    <ul class="small">
+      <li>관리자 메뉴 12개 모두 렌더링·오류 없음 / 정수장 선택 39개·변경 동작 / 시나리오 8개 전환 시 “모의 데이터” 배지 표시</li>
+      <li>탁도 시나리오 → “급격한 탁도 변화”·“탁도 기준값 도달” 감지, 업무 흐름 진행 동작</li>
+      <li>시뮬레이션 끄기 → “검사 결과 미확인”·“안전하다고 안내하지 않습니다”·“실시간 센서 미연결” 표시</li>
+      <li>비용 입력 변경 시 재계산, 인터뷰 10문항 상태 변경, 지도·QR SVG 렌더, 런타임 오류 없음(jsdom 미구현 scrollTo 제외)</li>
+    </ul>
+
+    <h3>B.3 검산에서 발견한 차이</h3>
+    <ul>
+      <li>2024년 수돗물 음용 방법 3개 항목 단순 합 37.9+53.6+34.3 = <b>125.8%</b>, 원문에 제시된 중복응답 합계는 <b>130.5%</b>(2021년 119.6%). 원문 합계에는 기타 응답이 포함되므로 <b>원문 값 130.5%를 그대로 사용</b>하고 차이가 있음을 표기했다.</li>
+      <li>인천시의회 URL은 자동 수집 도구에서 전송 오류가 났으나, curl로 받은 뷰어 HTML의 인쇄용 페이지 텍스트에서 회의록 발췌를 확인했다.</li>
+      <li>서울시의회·수질기준 PDF는 텍스트 추출 시 일부 한글이 깨져 숫자·표제·표 구조 중심으로 확인했다.</li>
+    </ul>
+
+    <h3>B.4 확인하지 못한 것 (임의 생성 금지 대상)</h3>
+    <ul>
+      <li>개별 음수대의 식별번호·위치·주소·좌표·공급 정수장·검사일·채수일·측정값·검사기관(개별)·검출한계·공식 판정·청소·점검일·운영 상태·사용 제한 사유·조치 결과</li>
+      <li>음수대 실시간 센서 데이터, 센서 설치·유지 비용의 실제 단가, 추가 사례(검색 429), 환경부 2021년 조사의 수질 신뢰도·만족도 값</li>
+    </ul>
+    <p class="note">※ 본 기획안은 대시보드 프로토타입(<code>index.html</code>)과 동일한 정제 데이터·검증 결과를 사용한다. 대시보드는 요청에 따라 별도로 유지하며, 이 문서는 같은 내용을 문서 형식으로 재구성한 것이다.</p>
+  </div>
+</div>
+
+<!-- ===================== 부록 C ===================== -->
+<div class="paper">
+  <div class="sec" id="c" style="margin-top:0">
+    <h2 class="sec-title"><span class="no">부록 C</span>현업 담당자 인터뷰 질문지 (10문항)</h2>
+    <p class="lead">대상: 한국수자원공사 수질·급수·데이터 담당자, 지자체 공원·상수도 담당자 등. 문항별로 <b>공개자료 확인 사실 / 현업 검증 결과 / 가설 / 측정 경험</b>을 구분해 기록한다.</p>
+    <ol>
+      <li><b>정수장과 개별 음수대의 공급 관계를 매핑할 수 있는가?</b><br><span class="small">확인된 범위: 15057290 API에 공급지역 정수장 코드 조회(법정동–정수장) 기능. 음수대 단위 자료는 미확인. 추가 질문: 음수대 설치대장에 공급 정수장·배수지·급수 블록이 있는가?</span></li>
+      <li><b>음수대 현장 검사자료를 확보할 수 있는가?</b><br><span class="small">확인된 범위: 서울시 공원 음수대 정밀검사(25개 자치구, 171항목, 서울물연구원, 연 1회) 페이지 확인, 개별 파일 미확보. 추가 질문: 검사성적서를 개별 음수대 단위로 공개할 수 있는가?</span></li>
+      <li><b>시설 관리 주체와 검사 책임자는 누구인가?</b><br><span class="small">확인된 범위: 제공부서 서울아리수본부 급수운영과, 인천 회의록상 구청 통보·협의 구조. 추가 질문: 청소·점검 실행 주체와 검사 책임자는 각각 누구이며 이력은 어디에 기록되는가?</span></li>
+      <li><b>법정 검사 대상 및 검사 주기는 어떻게 되는가?</b><br><span class="small">확인된 범위: 서울시의회 보고서의 공원 음수대 검사 주기와 4분기~다음 해 1분기 공백, 주기 조정안. 추가 질문: 근거 법령은 무엇이며 개선안 시행 후 공백이 해소되었는가?</span></li>
+      <li><b>실시간 측정이 가능한 항목은 무엇인가?</b><br><span class="small">확인된 범위: K-water 실시간 API는 정수장만, 잔류염소·pH·탁도 1시간 단위. 추가 질문: 음수대 센서 설치 사례가 있는가? 미생물 항목은 실시간 측정이 불가능하다는 전제가 타당한가?</span></li>
+      <li><b>센서 도입 및 유지 비용은 얼마인가?</b><br><span class="small">확인된 범위: 미확보(09번 가상 가정값). 추가 질문: 설치비·유지관리비·통신비·검교정 비용과 유지관리 인력은?</span></li>
+      <li><b>기존 수질정보 시스템과 중복되는 기능이 있는가?</b><br><span class="small">확인된 범위: 아리수맵(위치), 공원 음수대 연간 정밀검사, K-water 정수장 실시간 정보. 국가상수도정보시스템 미열람. 추가 질문: 기존 시스템에 음수대별 정보가 있는가, 연계 지점은?</span></li>
+      <li><b>수질정보 공개 시 법적 책임과 사용자 오해 가능성은 무엇인가?</b><br><span class="small">확인된 단서: 인천 회의록의 부적합 게시 인식 우려. 추가 질문: 개별 “적합/부적합” 공개 제약, 검사 시점과 현재 시점 차이 안내 방법, “안전” 표현 기준은?</span></li>
+      <li><b>시민이 음수대 이용을 망설이는 실제 이유가 무엇인가?</b><br><span class="small">확인된 범위: 가설 단계(청결 개선 시 이용 의향 78.7%, 위생·편의성 개선 시 76.7%만 확인). 추가 질문: 현장 민원의 주된 원인은 수질 불안·청결·고장·접근성 중 무엇인가?</span></li>
+      <li><b>실제 이용 횟수나 민원 관련 데이터를 확보할 수 있는가?</b><br><span class="small">확인된 범위: 미확보. 추가 질문: 이용 횟수·민원·신고 데이터를 확보할 수 있고 시범사업 평가에 쓸 수 있는가?</span></li>
+    </ol>
+    <table class="tbl tight">
+      <thead><tr><th style="width:6%">문항</th><th style="width:26%">공개자료 확인 사실</th><th style="width:26%">현업 답변 요지</th><th style="width:15%">상태(사실/가설/검증 결과)</th><th>후속 확인 사항</th></tr></thead>
+      <tbody>
+        <tr><td>Q1</td><td></td><td></td><td></td><td></td></tr>
+        <tr><td>Q2</td><td></td><td></td><td></td><td></td></tr>
+        <tr><td>Q3</td><td></td><td></td><td></td><td></td></tr>
+        <tr><td>Q4</td><td></td><td></td><td></td><td></td></tr>
+        <tr><td>Q5</td><td></td><td></td><td></td><td></td></tr>
+        <tr><td>Q6</td><td></td><td></td><td></td><td></td></tr>
+        <tr><td>Q7</td><td></td><td></td><td></td><td></td></tr>
+        <tr><td>Q8</td><td></td><td></td><td></td><td></td></tr>
+        <tr><td>Q9</td><td></td><td></td><td></td><td></td></tr>
+        <tr><td>Q10</td><td></td><td></td><td></td><td></td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- ===================== 부록 D ===================== -->
+<div class="paper last">
+  <div class="sec" id="d" style="margin-top:0">
+    <h2 class="sec-title"><span class="no">부록 D</span>2분 발표 스크립트</h2>
+    <p class="lead">약 2분 분량. 괄호 안은 화면 동작 안내(말하지 않음). 모든 수치는 2026-12-30 원문 확인 기준이며, 가상 음수대·시뮬레이션은 실제가 아님을 반드시 말한다.</p>
+
+    <h4>[0:00–0:20] 문제 제기</h4>
+    <p>“야외 음수대, 마셔도 될까요?” 서울시 조사에서 최근 1년간 야외 음수대를 이용한 시민은 54.5%였고, 청결 관리가 개선되면 이용하겠다는 응답은 78.7%였습니다. 그런데 정작 이 음수대가 언제 검사받았고, 언제 청소했고, 지금 운영 중인지 확인할 곳이 마땅치 않습니다. 저는 이 ‘정보 공백’을 다루는 <b>Water Trust</b>를 개인 연구 시안으로 만들어 봤습니다. 한국수자원공사 공식 서비스는 아닙니다.</p>
+
+    <h4>[0:20–0:45] 무엇을 만들었나</h4>
+    <p>관리자 대시보드 12개 메뉴와 시민용 모바일 화면입니다. 먼저 중요한 것부터 말씀드리면, <b>이번에 확보한 것은 K-water 정수장 법정검사 39곳, 2025년 468건입니다. 정수장 데이터이지 개별 음수대 데이터가 아닙니다.</b> 그래서 정수장 수질이 기준 이내여도 특정 음수대를 적합하다고 판정하지 않았고, 음수대 실시간 센서 데이터도 없어서 시뮬레이션으로 표시했습니다.</p>
+
+    <h4>[0:45–1:15] 실제로 확인한 것</h4>
+    <p>서울시 조사에서 음수대 이용 경험 54.5%, 청결 개선 시 이용 의향 78.7%, 수돗물을 걱정 없이 마실 수 있다는 응답은 52.1%를 확인했습니다. 2026년 봄 서울시 공원 야외 음수대 1,777대 일제점검에서는 관리표 미부착 114건 등 245건의 지적사항이 나왔고, 3월 말 기준 조치 완료율은 74.29%였습니다. 이 245건은 지적사항 건수이지 수질 부적합 건수가 아닙니다. 사례로는 인천 공원 음수대 3개소 부적합, 서울 야외 음수대 1,880대 동절기 중단, 청주·광주 사례를 원문에서 확인해 넣었습니다. 정수장 468건은 주요 12개 항목 모두 기준 이내였습니다.</p>
+
+    <h4>[1:15–1:40] 시민 화면과 시뮬레이터</h4>
+    <p>시민 화면은 운영 상태와 수질검사 결과를 다른 배지로 나눠 보여줍니다. 정보가 없거나 과거 값만 있으면 “안전하다”고 안내하지 않습니다. 여기 지도의 음수대 5곳은 실제 시설이 아닌 가상 예시입니다. 시뮬레이터에서 탁도 변화를 켜면 가상 센서 값이 올라가고, ‘모의 데이터’ 배지가 관리자와 시민 화면에 함께 표시됩니다. 이상징후는 학습한 AI가 아니라 사람이 정한 규칙으로 감지하고, 담당자 확인→현장 점검→운영 제한·재검사→공식 운영 재개 흐름으로 이어집니다.</p>
+
+    <h4>[1:40–2:00] 제안</h4>
+    <p>비용 분석의 입력값은 모두 가상 가정값이고 검증된 절감 데이터가 없어서 절감액은 계산하지 않았습니다. 1단계는 공개데이터 프로토타입, 2단계는 지자체 협력으로 음수대별 검사·위생 이력 연계, 3단계는 일부 시설 센서 시범, 4단계는 효과·비용 평가입니다. 핵심은 수질이 안전하다고 홍보하는 게 아니라, <b>시민이 검사 결과와 시설 관리 상태를 직접 확인하고 관리자가 문제를 발견하도록 돕는 것</b>입니다. 감사합니다.</p>
+
+    <h3>예상 질문과 답변</h3>
+    <table class="tbl">
+      <thead><tr><th style="width:32%">질문</th><th>답변</th></tr></thead>
+      <tbody>
+        <tr><td>음수대 데이터가 없는데 왜 지도에 음수대가 있나요?</td><td>실제 위치 데이터를 확보하지 못해서 지도의 음수대 5곳은 ‘가상 예시’입니다. 화면 곳곳에 가상 예시·모의 데이터라고 표시했고, 실제 데이터가 확보되면 같은 화면에 그대로 연결할 수 있습니다.</td></tr>
+        <tr><td>AI가 수질을 판정하나요?</td><td>아닙니다. 실제 시계열 학습 데이터가 없어 AI 모델을 학습했다고 주장하지 않습니다. 이동평균·급변·추세 같은 규칙으로 이상징후만 찾고, 최종 판단과 조치는 담당자와 공식 절차의 몫입니다.</td></tr>
+        <tr><td>정수장 데이터를 음수대에 연결해도 되나요?</td><td>연결하지 않았습니다. 정수장과 음수대의 공급 관계를 확인하지 못했기 때문에, 정수장 최근 결과와 ‘개별 음수대 현장 수질 미확인’, ‘실시간 센서 미연결’을 별개로 표시합니다.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+</body>
+</html>
