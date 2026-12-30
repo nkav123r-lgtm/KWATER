@@ -1,0 +1,1473 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Water Living Check — 이사 전 공동주택 물관리 정보 조회</title>
+<style>
+:root{
+  --navy:#0B2545; --blue:#087ECB; --ocean:#005BAC; --mint:#14B8A6; --sky:#EAF5FF;
+  --bg:#F5F8FC; --white:#FFFFFF; --ink:#172B4D; --gray:#64748B; --border:#E2E8F0;
+  --green:#16A34A; --amber:#D97706; --lgray:#94A3B8;
+  --r:14px; --r2:10px; --sh:0 1px 3px rgba(11,37,69,.06),0 6px 18px rgba(11,37,69,.05);
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{background:var(--bg);color:var(--ink);font-family:"Pretendard","Noto Sans KR","Malgun Gothic","맑은 고딕","Apple SD Gothic Neo",sans-serif;font-size:14px;line-height:1.55;word-break:keep-all;overflow-wrap:anywhere}
+button,select,input{font-family:inherit}
+h1,h2,h3{margin:0}
+
+/* header */
+.app-header{position:sticky;top:0;z-index:40;background:var(--white);border-bottom:1px solid var(--border);height:58px;display:flex;align-items:center;gap:18px;padding:0 22px}
+.brand{display:flex;align-items:center;gap:9px;font-weight:800;color:var(--ocean);font-size:17px;letter-spacing:-.2px;white-space:nowrap}
+.brand .mk{width:26px;height:26px;border-radius:8px;background:linear-gradient(135deg,var(--blue),var(--mint));display:flex;align-items:center;justify-content:center}
+.brand .mk svg{width:16px;height:16px;color:#fff}
+.nav{display:flex;gap:2px;margin-left:6px}
+.nav button{border:0;background:none;padding:9px 14px;font-size:14.5px;font-weight:700;color:var(--ink);border-radius:9px;cursor:pointer;white-space:nowrap}
+.nav button:hover{background:var(--bg)}
+.nav button.on{background:var(--sky);color:var(--blue)}
+.hspace{flex:1}
+.demo-badge{font-size:11px;font-weight:800;color:var(--amber);background:#FFF6E6;border:1px solid #F3D9AC;border-radius:99px;padding:4px 10px;white-space:nowrap}
+.demo-badge.live{color:var(--green);background:#E9F8EF;border-color:#BFE6CD}
+.hbtn{border:1px solid var(--border);background:var(--white);border-radius:9px;padding:8px 11px;font-size:12.5px;font-weight:700;color:var(--ink);cursor:pointer;white-space:nowrap}
+.hbtn:hover{border-color:var(--blue);color:var(--blue)}
+
+main{padding:16px 22px 30px;max-width:1880px;margin:0 auto}
+.page{display:none}
+.page.on{display:block}
+
+/* hero + search */
+.hero{margin:2px 2px 12px}
+.hero h1{font-size:27px;letter-spacing:-.5px;color:var(--navy);font-weight:800}
+.hero p{margin:4px 0 0;font-size:13.5px;color:var(--gray)}
+.searchrow{display:flex;gap:10px;align-items:center;margin-bottom:10px}
+.ac-wrap{position:relative;flex:1}
+.ac-input{display:flex;align-items:center;gap:8px;background:var(--white);border:1px solid var(--border);border-radius:12px;padding:0 14px;height:46px;box-shadow:var(--sh)}
+.ac-input:focus-within{border-color:var(--blue);box-shadow:0 0 0 3px rgba(8,126,203,.14)}
+.ac-input svg{width:19px;height:19px;color:var(--gray);flex:0 0 auto}
+.ac-input input{flex:1;border:0;outline:0;font-size:15px;background:transparent;color:var(--ink);height:44px}
+.ac-list{position:absolute;left:0;right:0;top:50px;background:var(--white);border:1px solid var(--border);border-radius:12px;box-shadow:var(--sh);z-index:30;overflow:hidden;display:none}
+.ac-list.on{display:block}
+.ac-item{display:flex;justify-content:space-between;gap:10px;padding:10px 14px;font-size:13.5px;cursor:pointer;border-bottom:1px solid #F1F5F9}
+.ac-item:last-child{border-bottom:0}
+.ac-item:hover,.ac-item.hl{background:var(--sky)}
+.ac-item .sub{color:var(--gray);font-size:12px}
+.countbtn{display:flex;align-items:center;gap:6px;border:1px solid var(--border);background:var(--white);border-radius:11px;padding:0 14px;height:46px;font-size:13px;font-weight:700;color:var(--ink);cursor:pointer;white-space:nowrap;box-shadow:var(--sh)}
+.countbtn:hover{border-color:var(--blue);color:var(--blue)}
+.countbtn.on{background:var(--sky);border-color:var(--blue);color:var(--blue)}
+.countbtn b{display:inline-flex;min-width:20px;height:20px;border-radius:99px;background:var(--blue);color:#fff;font-size:11px;align-items:center;justify-content:center;padding:0 5px}
+
+.filters{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
+.filters select{height:36px;border:1px solid var(--border);border-radius:9px;padding:0 30px 0 10px;background:var(--white) url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%2364748B' stroke-width='3'><path d='M6 9l6 6 6-6'/></svg>") no-repeat right 10px center;font-size:13px;color:var(--ink);appearance:none;-webkit-appearance:none;cursor:pointer}
+.filters select:hover{border-color:var(--blue)}
+.fbtn{height:36px;border:1px solid var(--border);background:var(--white);border-radius:9px;padding:0 12px;font-size:13px;font-weight:700;color:var(--ink);cursor:pointer}
+.fbtn:hover{border-color:var(--blue);color:var(--blue)}
+.fspacer{flex:1}
+.csvlabel{cursor:pointer}
+
+/* explore grid */
+.explore-grid{display:grid;grid-template-columns:23% 47% 30%;gap:14px;height:calc(100vh - 250px);min-height:520px}
+.explore-grid.no-detail{grid-template-columns:23% 1fr}
+.explore-grid.no-detail .detailpanel{display:none}
+.panel{background:var(--white);border:1px solid var(--border);border-radius:var(--r);box-shadow:var(--sh);overflow:hidden;display:flex;flex-direction:column;min-height:0}
+.panelhead{display:flex;align-items:center;justify-content:space-between;padding:11px 14px;border-bottom:1px solid var(--border);font-size:13.5px;font-weight:800;color:var(--navy)}
+.panelhead .cnt{font-size:12px;font-weight:700;color:var(--gray)}
+
+.list{overflow:auto;padding:10px;display:flex;flex-direction:column;gap:10px}
+.card{border:1px solid var(--border);border-radius:12px;padding:12px 13px;background:var(--white);transition:border-color .18s,box-shadow .18s}
+.card:hover{border-color:#A9D3EC}
+.card.sel{border-color:var(--blue);box-shadow:0 0 0 3px rgba(8,126,203,.12);background:var(--sky)}
+.card .top{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}
+.card .nm{font-size:15px;font-weight:800;color:var(--navy);line-height:1.35}
+.heart{border:0;background:none;cursor:pointer;color:#B9C7D8;padding:2px;line-height:0}
+.heart svg{width:19px;height:19px}
+.heart.on{color:#E06666}
+.card .loc{font-size:12px;color:var(--gray);margin:1px 0 8px}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:2px 10px;font-size:12.5px;margin-bottom:8px}
+.kv .k{color:var(--gray)}
+.kv .v{font-weight:700;color:var(--ink);text-align:right}
+.statlines{font-size:11.5px;display:flex;flex-direction:column;gap:3px;margin-bottom:9px}
+.chip{display:inline-flex;align-items:center;gap:4px;border-radius:99px;padding:2px 8px;font-size:11px;font-weight:800;white-space:nowrap}
+.chip.ok{background:#E8F7EE;color:var(--green)}
+.chip.warn{background:#FEF3E2;color:var(--amber)}
+.chip.na{background:#F1F5F9;color:var(--lgray)}
+.chip.sim{background:#EEF2FF;color:#5B6BDB}
+.card .acts{display:flex;gap:6px;margin-top:4px}
+.card .acts button{flex:1;height:31px;border-radius:8px;font-size:12px;font-weight:800;cursor:pointer}
+.btn-ghost{border:1px solid var(--border);background:var(--white);color:var(--ink)}
+.btn-ghost:hover{border-color:var(--blue);color:var(--blue)}
+.btn-primary{border:1px solid var(--blue);background:var(--blue);color:#fff}
+.btn-primary:hover{background:var(--ocean)}
+.btn-primary.dis{border-color:var(--border);background:#F1F5F9;color:var(--lgray);cursor:default}
+
+/* map panel */
+.maphead{display:flex;justify-content:space-between;gap:8px;padding:8px 10px;border-bottom:1px solid var(--border);flex-wrap:wrap;align-items:center}
+.layers{display:flex;gap:4px;flex-wrap:wrap}
+.layers button{border:1px solid var(--border);background:var(--white);border-radius:99px;padding:5px 10px;font-size:11.5px;font-weight:700;color:var(--ink);cursor:pointer}
+.layers button.on{background:var(--sky);border-color:var(--blue);color:var(--blue)}
+.maptools{display:flex;gap:4px;align-items:center}
+.maptools button{border:1px solid var(--border);background:var(--white);border-radius:8px;width:30px;height:30px;font-size:15px;font-weight:800;color:var(--ink);cursor:pointer;line-height:1}
+.maptools button:hover{border-color:var(--blue);color:var(--blue)}
+.maptools #btnMapView{width:auto;padding:0 10px;font-size:11.5px;font-weight:700}
+.mapwrap{position:relative;flex:1;min-height:0;background:#EAF4FB}
+#cjSvg{width:100%;height:100%;display:block;cursor:grab;touch-action:none}
+#cjSvg:active{cursor:grabbing}
+.maplegend{display:flex;gap:6px;align-items:center;flex-wrap:wrap;padding:7px 10px;border-top:1px solid var(--border);font-size:11.5px;color:var(--gray);min-height:34px}
+.maplegend b{color:var(--ink)}
+
+/* kr tile map */
+.kr-grid{display:grid;grid-template-columns:repeat(6,1fr);grid-template-rows:repeat(5,1fr);gap:5px;padding:10px;height:100%}
+.kr-tile{border-radius:8px;border:1px solid rgba(11,37,69,.10);display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:11.5px;font-weight:800;color:var(--navy);cursor:pointer;line-height:1.25;text-align:center;padding:2px;transition:transform .15s,box-shadow .15s}
+.kr-tile:hover{transform:translateY(-1px);box-shadow:0 3px 10px rgba(11,37,69,.16)}
+.kr-tile .val{font-size:10.5px;font-weight:700;opacity:.85}
+.kr-tile.na{background:#EEF2F6;color:var(--lgray);border-style:dashed}
+.kr-tile.dark{color:#fff}
+.kr-tile.act{outline:2px solid var(--blue);outline-offset:1px}
+
+/* detail */
+.detailpanel{overflow:auto}
+.dhead{padding:14px 16px 10px;border-bottom:1px solid var(--border);position:sticky;top:0;background:var(--white);z-index:2}
+.dhead .t{font-size:19px;font-weight:800;color:var(--navy);line-height:1.3;letter-spacing:-.3px}
+.dhead .s{font-size:12px;color:var(--gray);margin-top:2px}
+.dsec{padding:13px 16px;border-bottom:1px solid var(--border)}
+.dsec h4{margin:0 0 8px;font-size:12.5px;font-weight:800;color:var(--blue);letter-spacing:.3px}
+.dgrid{display:grid;grid-template-columns:1fr 1fr;gap:7px 12px}
+.dcell{background:var(--bg);border-radius:9px;padding:7px 10px}
+.dcell .k{font-size:11px;color:var(--gray)}
+.dcell .v{font-size:14px;font-weight:800;color:var(--navy)}
+.drow{display:flex;justify-content:space-between;gap:10px;font-size:12.5px;padding:4px 0;align-items:center}
+.drow .l{color:var(--ink);font-weight:600}
+.note{font-size:11.5px;color:var(--gray);line-height:1.55;margin-top:6px;background:var(--bg);border-radius:8px;padding:7px 9px}
+.chk{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:5px}
+.chk li{display:flex;gap:8px;align-items:flex-start;font-size:12.5px}
+.chk input{margin:3px 0 0;accent-color:var(--blue)}
+.dactions{display:flex;gap:8px;padding:12px 16px 16px}
+.dactions button{flex:1;height:38px;border-radius:10px;font-size:13px;font-weight:800;cursor:pointer}
+
+/* page 2: region analysis */
+.rcards{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:14px}
+.rcard{background:var(--white);border:1px solid var(--border);border-radius:var(--r);padding:16px 18px;box-shadow:var(--sh)}
+.rcard .k{font-size:12.5px;font-weight:700;color:var(--gray)}
+.rcard .v{font-size:33px;font-weight:800;color:var(--navy);letter-spacing:-.6px;margin:2px 0}
+.rcard .v small{font-size:14px;font-weight:700;color:var(--gray);margin-left:3px}
+.rcard .d{font-size:12px;color:var(--gray)}
+.rcard .d b.up{color:var(--amber)} .rcard .d b.down{color:var(--blue)}
+.rgrid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.rpanel{background:var(--white);border:1px solid var(--border);border-radius:var(--r);box-shadow:var(--sh);padding:14px 16px}
+.rpanel h3{font-size:15px;font-weight:800;color:var(--navy);margin-bottom:2px}
+.rpanel .cap{font-size:11.5px;color:var(--gray);margin-bottom:8px}
+.rpanel .interp{font-size:12px;color:var(--ink);background:var(--bg);border-radius:9px;padding:7px 10px;margin-top:8px;line-height:1.55}
+.chartbox svg{width:100%;height:auto;display:block}
+.wqtable{width:100%;border-collapse:collapse;font-size:12.5px}
+.wqtable th{text-align:left;font-size:11.5px;color:var(--gray);font-weight:700;padding:5px 6px;border-bottom:1px solid var(--border)}
+.wqtable td{padding:6px;border-bottom:1px solid #F1F5F9}
+.realtag{display:inline-block;font-size:10.5px;font-weight:800;color:var(--green);background:#E8F7EE;border-radius:99px;padding:2px 8px;margin-left:6px}
+
+/* page 3 compare */
+.cmphead{display:flex;gap:10px;align-items:center;justify-content:space-between;margin-bottom:12px;flex-wrap:wrap}
+.cmphead h2{font-size:23px;color:var(--navy)}
+.cmptools{display:flex;gap:8px;align-items:center}
+.cmptable{width:100%;border-collapse:separate;border-spacing:0;background:var(--white);border:1px solid var(--border);border-radius:var(--r);overflow:hidden;box-shadow:var(--sh)}
+.cmptable th,.cmptable td{padding:11px 14px;font-size:13px;border-bottom:1px solid var(--border);text-align:left;vertical-align:top}
+.cmptable thead th{background:var(--sky);color:var(--navy);font-size:14px;font-weight:800}
+.cmptable tbody th{width:190px;color:var(--gray);font-weight:700;background:#FAFCFE}
+.cmptable tr:last-child td,.cmptable tr:last-child th{border-bottom:0}
+.cmp-same{color:var(--gray)}
+.onlydiff .same{display:none}
+.cmpempty{background:var(--white);border:1px dashed var(--border);border-radius:var(--r);padding:40px;text-align:center;color:var(--gray)}
+
+/* page 4 policy */
+.pgrid{display:grid;grid-template-columns:1.05fr .95fr;gap:14px}
+.slider-row{margin-bottom:14px}
+.slider-row .lab{display:flex;justify-content:space-between;font-size:13px;font-weight:700;margin-bottom:4px}
+.slider-row .lab b{color:var(--blue)}
+input[type=range]{width:100%;accent-color:var(--blue)}
+.result3{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:10px}
+.rescard{background:var(--sky);border:1px solid #CFE4F7;border-radius:12px;padding:12px 14px}
+.rescard .k{font-size:11.5px;color:var(--gray);font-weight:700}
+.rescard .v{font-size:26px;font-weight:800;color:var(--navy);letter-spacing:-.4px}
+.rescard .v small{font-size:12px;color:var(--gray);font-weight:700}
+.formula{font-size:11.5px;color:var(--gray);line-height:1.7;background:var(--bg);border-radius:9px;padding:9px 11px;margin-top:10px}
+.bars{display:flex;flex-direction:column;gap:8px}
+.barrow{display:grid;grid-template-columns:96px 1fr 64px;gap:8px;align-items:center;font-size:12px}
+.barrow .b{height:14px;border-radius:7px;background:var(--blue)}
+.barrow .b.soft{background:#9CC8E8}
+.barrow .num{text-align:right;font-weight:800;color:var(--navy)}
+
+/* page 5 source */
+.srctable{width:100%;border-collapse:collapse;background:var(--white);border:1px solid var(--border);border-radius:var(--r);overflow:hidden;box-shadow:var(--sh);font-size:12.5px}
+.srctable th{background:#FAFCFE;text-align:left;font-size:12px;color:var(--gray);padding:9px 12px;border-bottom:1px solid var(--border)}
+.srctable td{padding:9px 12px;border-bottom:1px solid #F1F5F9;vertical-align:top}
+.srctable tr:last-child td{border-bottom:0}
+.srctable a{color:var(--blue);text-decoration:none;font-weight:700}
+.srctable a:hover{text-decoration:underline}
+.legendrow{display:flex;gap:10px;flex-wrap:wrap;margin:10px 0 16px}
+.panel-std{background:var(--white);border:1px solid var(--border);border-radius:var(--r);padding:16px 18px;box-shadow:var(--sh);margin-top:14px}
+.panel-std h3{font-size:15px;font-weight:800;color:var(--navy);margin-bottom:8px}
+.panel-std ul{margin:0;padding-left:18px;font-size:12.5px;line-height:1.75}
+
+/* footer + overlays */
+.footbar{margin-top:14px;display:flex;gap:14px;flex-wrap:wrap;font-size:11.5px;color:var(--gray);padding:10px 2px;border-top:1px solid var(--border)}
+.footbar b{color:var(--ink)}
+.disclaim{font-size:11.5px;color:var(--gray);text-align:center;padding:10px 0 26px;line-height:1.6}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(12px);background:var(--navy);color:#fff;padding:10px 16px;border-radius:10px;font-size:13px;font-weight:700;opacity:0;pointer-events:none;transition:.2s;z-index:80}
+.toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
+.tip{position:fixed;z-index:90;background:rgba(11,37,69,.94);color:#fff;font-size:11.5px;padding:6px 9px;border-radius:7px;pointer-events:none;opacity:0;transition:opacity .12s;white-space:nowrap}
+.tip.on{opacity:1}
+.detailpanel.show{animation:slidein .22s ease-out}
+@keyframes slidein{from{opacity:0;transform:translateX(10px)}to{opacity:1;transform:none}}
+
+/* responsive */
+@media (max-width:1280px){
+  .explore-grid{grid-template-columns:26% 1fr;}
+  .explore-grid .detailpanel{display:none}
+  .explore-grid.has-detail{grid-template-columns:26% 1fr}
+  .explore-grid.has-detail .detailpanel{display:flex;position:fixed;right:14px;top:72px;bottom:14px;width:340px;z-index:35}
+  .detailpanel{box-shadow:0 8px 30px rgba(11,37,69,.22)}
+}
+@media (max-width:900px){
+  .app-header{flex-wrap:wrap;height:auto;padding:8px 12px;gap:8px}
+  .nav{width:100%;overflow:auto}
+  .explore-grid{display:block;height:auto}
+  .explore-grid .panel{margin-bottom:12px}
+  .explore-grid.has-detail .detailpanel{position:static;width:auto}
+  .rcards{grid-template-columns:repeat(2,1fr)}
+  .rgrid,.pgrid{grid-template-columns:1fr}
+  .hero h1{font-size:22px}
+}
+
+@media print{
+  .app-header,.filters,.searchrow,.hero,.footbar,.maptools,.layers,.toast,.tip{display:none !important}
+  .page{display:none !important}
+  .page.on{display:block !important}
+  body{background:#fff}
+  .panel,.rpanel,.rcard,.rescard{box-shadow:none}
+  .explore-grid{display:block;height:auto}
+  .explore-grid .detailpanel{display:none !important}
+  .cmptable thead th{position:static}
+}
+@page{size:A4 landscape;margin:10mm}
+</style>
+</head>
+<body>
+
+<header class="app-header">
+  <div class="brand">
+    <span class="mk"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.8c3.6 4.2 6 7.2 6 10.4a6 6 0 0 1-12 0c0-3.2 2.4-6.2 6-10.4z"/></svg></span>
+    Water Living Check
+  </div>
+  <nav class="nav" id="nav">
+    <button data-p="explore" class="on">단지탐색</button>
+    <button data-p="region">지역분석</button>
+    <button data-p="compare">단지비교</button>
+    <button data-p="policy">정책지원</button>
+    <button data-p="source">출처</button>
+  </nav>
+  <div class="hspace"></div>
+  <span class="demo-badge" id="demoBadge">데모(가상) 데이터 · 청주시</span>
+  <button class="hbtn" id="btnDemoCsv" title="CSV 업로드">CSV 업로드</button>
+  <button class="hbtn" id="btnFs" title="발표 모드 (F)">발표 모드</button>
+</header>
+
+<main>
+
+<!-- ==================== PAGE 1 · 단지탐색 ==================== -->
+<section class="page on" id="p-explore">
+  <div class="hero">
+    <h1>이사하기 전, 우리 집 물관리 정보부터 확인하세요.</h1>
+    <p>지역·아파트를 검색하고 지도에서 단지를 선택하면 수도시설·단수·동파·수질 정보를 한 화면에서 확인할 수 있습니다.</p>
+  </div>
+
+  <div class="searchrow">
+    <div class="ac-wrap">
+      <div class="ac-input">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
+        <input id="q" placeholder="지역명 또는 아파트명을 검색하세요 (예: 청주, 물빛마을)" autocomplete="off">
+      </div>
+      <div class="ac-list" id="ac"></div>
+    </div>
+    <button class="countbtn" id="btnFavList">♥ 관심단지 <b id="favCount">0</b></button>
+    <button class="countbtn" id="btnCmpJump">⇄ 비교함 <b id="cmpCount">0</b></button>
+  </div>
+
+  <div class="filters">
+    <select id="fSido"><option value="">지역 선택 · 전체</option></select>
+    <select id="fYear">
+      <option value="">건축연도 · 전체</option>
+      <option value="~1999">1999년 이전</option>
+      <option value="2000~2009">2000~2009년</option>
+      <option value="2010~2019">2010~2019년</option>
+      <option value="2020~">2020년 이후</option>
+    </select>
+    <select id="fSupply">
+      <option value="">급수방식 · 전체</option>
+      <option value="직결급수">직결급수</option>
+      <option value="가압급수">가압급수</option>
+      <option value="고가수조">고가수조</option>
+    </select>
+    <select id="fHH">
+      <option value="">세대수 · 전체</option>
+      <option value="~499">500세대 미만</option>
+      <option value="500~999">500~999세대</option>
+      <option value="1000~">1,000세대 이상</option>
+    </select>
+    <select id="fMgmt">
+      <option value="">관리방식 · 전체</option>
+      <option value="위탁관리">위탁관리</option>
+      <option value="직영관리">직영관리</option>
+    </select>
+    <select id="fType">
+      <option value="">주거유형 · 전체</option>
+      <option value="민간분양">민간분양</option>
+      <option value="공공임대">공공임대</option>
+      <option value="혼합단지">혼합단지</option>
+    </select>
+    <button class="fbtn" id="fReset">초기화</button>
+    <div class="fspacer"></div>
+    <label class="fbtn csvlabel" for="csvFile">CSV 업로드</label>
+    <input type="file" id="csvFile" accept=".csv" hidden>
+    <button class="fbtn" id="btnSampleCsv" title="CSV 양식 받기">CSV 양식</button>
+  </div>
+
+  <div class="explore-grid no-detail" id="exploreGrid">
+    <div class="panel listpanel">
+      <div class="panelhead">검색 결과 <span class="cnt" id="listCount">0개</span></div>
+      <div class="list" id="list"></div>
+    </div>
+
+    <div class="panel mappanel">
+      <div class="maphead">
+        <div class="layers" id="layers">
+          <button data-layer="dist" class="on">공동주택 분포</button>
+          <button data-layer="water">지역 단수</button>
+          <button data-layer="freeze">지역 동파</button>
+          <button data-layer="old">노후 공동주택</button>
+          <button data-layer="quality">수질검사</button>
+        </div>
+        <div class="maptools">
+          <button id="btnMapView" title="전국 시도 개요 보기">전국 시도</button>
+          <button data-z="in" title="확대">+</button>
+          <button data-z="out" title="축소">−</button>
+          <button data-z="reset" title="초기화">↺</button>
+        </div>
+      </div>
+
+      <div class="mapwrap" id="cjWrap">
+        <svg id="cjSvg" viewBox="0 0 1000 700" preserveAspectRatio="xMidYMid meet" aria-label="청주시 데모 지도">
+          <defs>
+            <pattern id="gridp" width="50" height="50" patternUnits="userSpaceOnUse">
+              <path d="M50 0H0V50" fill="none" stroke="#DCEAF5" stroke-width="1"/>
+            </pattern>
+          </defs>
+          <g id="cjPlane">
+            <rect x="-2000" y="-2000" width="5000" height="5000" fill="#EAF4FB"/>
+            <rect x="0" y="0" width="1000" height="700" fill="url(#gridp)"/>
+            <!-- 청주시 데모 영역 (개념도) -->
+            <path d="M150 170 C 240 90, 420 90, 520 130 C 640 60, 800 110, 860 220 C 920 330, 880 470, 800 560 C 740 630, 560 640, 450 600 C 320 650, 170 600, 120 470 C 80 380, 90 250, 150 170 Z"
+                  fill="#D9EDF9" stroke="#8FC1E4" stroke-width="4"/>
+            <!-- 하천 -->
+            <path d="M140 430 C 300 380, 420 480, 560 430 C 700 380, 800 430, 880 380" fill="none" stroke="#A9D8F2" stroke-width="16" stroke-linecap="round" opacity=".85"/>
+            <text x="280" y="120" font-size="22" fill="#5C7E9B" font-weight="700">청주시 데모 지도 (가상)</text>
+            <text x="470" y="476" font-size="14" fill="#5C8AAA" font-weight="700">미호천 (개념)</text>
+            <text x="250" y="250" font-size="15" fill="#7BA3BF" font-weight="700">흥덕구</text>
+            <text x="500" y="220" font-size="15" fill="#7BA3BF" font-weight="700">청원구</text>
+            <text x="640" y="480" font-size="15" fill="#7BA3BF" font-weight="700">상당구</text>
+            <text x="300" y="560" font-size="15" fill="#7BA3BF" font-weight="700">서원구</text>
+            <g id="markers"></g>
+          </g>
+        </svg>
+      </div>
+
+      <div class="mapwrap" id="krWrap" style="display:none">
+        <div class="kr-grid" id="krGrid"></div>
+      </div>
+
+      <div class="maplegend" id="mapLegend"></div>
+    </div>
+
+    <aside class="panel detailpanel" id="detailPanel" aria-live="polite"></aside>
+  </div>
+
+  <div class="footbar">
+    <span><b>데이터 기준일</b> 2026.12.30 (데모)</span>
+    <span><b>출처</b> K-water·국토교통부·K-apt·LH·기상청·KOSIS (출처 페이지 참고)</span>
+    <span><b>정보 제공 범위</b> 지역 단위 통계 · 공개된 단지 기본정보</span>
+    <span><b>개인 연구 시안</b></span>
+  </div>
+  <div class="disclaim">본 서비스는 K-water AI 체험형 인턴 해커톤을 위한 공개자료 기반 개인 연구 시안이며, 한국수자원공사의 공식 서비스가 아닙니다.</div>
+</section>
+
+<!-- ==================== PAGE 2 · 지역분석 ==================== -->
+<section class="page" id="p-region">
+  <div class="hero">
+    <h1>지역별 물관리 분석 <span class="demo-badge">데모(가상) · 청주시</span></h1>
+    <p>지역 단위 단수·동파·노후도·수질 데이터를 비교합니다. 지역 통계는 개별 아파트의 발생 확률이 아닙니다.</p>
+  </div>
+  <div class="rcards" id="rcards"></div>
+  <div class="rgrid">
+    <div class="rpanel">
+      <h3>지역별 물관리 현황 지도</h3>
+      <div class="cap">시도 타일 지도 (오프라인 대체 지도) · 레이어: <select id="krLayer2" style="border:1px solid var(--border);border-radius:7px;padding:3px 6px;font-size:12px"><option value="freeze">지역 동파 (2024 실측 일부)</option><option value="dist">공동주택 분포 (데모)</option><option value="water">지역 단수 (데모)</option><option value="old">노후 공동주택 (데모)</option><option value="quality">수질검사 (데모)</option></select></div>
+      <div style="height:330px;border:1px solid var(--border);border-radius:10px;overflow:hidden"><div class="kr-grid" id="krGrid2"></div></div>
+      <div class="interp" id="krInterp"></div>
+    </div>
+    <div class="rpanel">
+      <h3>최근 5년 단수·동파 추이</h3>
+      <div class="cap">청주시(데모) · 좌축 단수(건) / 우축 동파(개)</div>
+      <div class="chartbox" id="chartTrend"></div>
+      <div class="interp">단수와 동파 모두 최근 5년간 감소 추세입니다. (데모 수치 — 실제 값은 원본 데이터 확인 필요)</div>
+    </div>
+    <div class="rpanel">
+      <h3>건축연도별 단지 분포</h3>
+      <div class="cap">청주시(데모) · 단지 수</div>
+      <div class="chartbox" id="chartYear"></div>
+      <div class="interp">2001~2010년 준공 단지가 가장 많고, 1990년 이전·2021년 이후가 뒤따릅니다. (데모)</div>
+    </div>
+    <div class="rpanel">
+      <h3>지역별 수질검사 결과 <span class="realtag">기준: 수도법</span></h3>
+      <div class="cap">정수장·수도꼭지 검사 기준 · 청주시(데모) · 단지 내부 배관 상태는 반영되지 않음</div>
+      <table class="wqtable">
+        <thead><tr><th>항목</th><th>기준</th><th>측정값(데모)</th><th>판정</th></tr></thead>
+        <tbody id="wqBody"></tbody>
+      </table>
+      <div class="interp">모든 항목이 기준 이내입니다. 이는 <b>정수장·수도꼭지 검사 기준</b>이며 개별 아파트의 수질로 표시하지 않습니다.</div>
+    </div>
+  </div>
+  <div class="footbar">
+    <span><b>실측 참고</b> 2024 K-water: 전국 동파 계량기 7,154개 · 급수관 동결 1,179건 · 전국 단수 12,937건(모든 원인)</span>
+  </div>
+  <div class="disclaim">본 서비스는 K-water AI 체험형 인턴 해커톤을 위한 공개자료 기반 개인 연구 시안이며, 한국수자원공사의 공식 서비스가 아닙니다.</div>
+</section>
+
+<!-- ==================== PAGE 3 · 단지비교 ==================== -->
+<section class="page" id="p-compare">
+  <div class="cmphead">
+    <h2>아파트 비교 <span class="demo-badge" id="cmpBadge">데모(가상) 단지</span></h2>
+    <div class="cmptools">
+      <label style="font-size:12.5px;display:flex;gap:6px;align-items:center;font-weight:700"><input type="checkbox" id="onlyDiff"> 차이가 있는 항목만 보기</label>
+      <button class="fbtn" id="btnPrintCmp">PDF 저장 / 인쇄</button>
+      <button class="fbtn" id="btnClearCmp">비교 비우기</button>
+    </div>
+  </div>
+  <div id="cmpBody"></div>
+  <div class="disclaim">아파트별 종합 순위·자산가치 평가·근거 없는 안전등급은 제공하지 않습니다. 확인 불가 항목은 <span class="chip na">정보 미제공</span>·<span class="chip warn">추가 확인 필요</span>로 표시합니다.</div>
+</section>
+
+<!-- ==================== PAGE 4 · 정책지원 ==================== -->
+<section class="page" id="p-policy">
+  <div class="hero">
+    <h1>물관리 개선 및 정책 지원</h1>
+    <p>지역별 추가 점검 필요와 데이터 확보율을 보고, 예방사업 예산 시뮬레이션으로 지원 가능 규모를 검토합니다.</p>
+  </div>
+  <div class="pgrid">
+    <div class="rpanel">
+      <h3>예방사업 예산 시뮬레이션</h3>
+      <div class="cap">슬라이더를 조정하면 결과값과 그래프가 실시간으로 바뀝니다. 모든 결과는 가정에 따른 <b>시뮬레이션</b>입니다.</div>
+      <div class="slider-row">
+        <div class="lab"><span>총사업 예산</span><b><span id="vBudget">10</span>억 원</b></div>
+        <input type="range" id="sBudget" min="1" max="50" step="1" value="10">
+      </div>
+      <div class="slider-row">
+        <div class="lab"><span>단지당 점검 비용</span><b><span id="vCost">800</span>만 원</b></div>
+        <input type="range" id="sCost" min="200" max="2000" step="50" value="800">
+      </div>
+      <div class="slider-row">
+        <div class="lab"><span>예상 예방 효과</span><b><span id="vEffect">15</span>%</b></div>
+        <input type="range" id="sEffect" min="5" max="30" step="1" value="15">
+      </div>
+      <div class="result3">
+        <div class="rescard"><div class="k">지원 가능 단지</div><div class="v"><span id="rCount">0</span><small>개 단지</small></div></div>
+        <div class="rescard"><div class="k">예상 사업비</div><div class="v"><span id="rCost">0</span><small>억 원</small></div></div>
+        <div class="rescard"><div class="k">예상 순절감액</div><div class="v"><span id="rNet">0</span><small>억 원</small></div></div>
+      </div>
+      <div class="formula">
+        가정: 단지당 연간 기대 절감액 = 단지당 점검 비용 × 2.0 (가정 배수)<br>
+        지원 가능 단지 = ⌊총사업 예산 ÷ 단지당 점검 비용⌋<br>
+        예상 사업비 = 지원 가능 단지 × 단지당 점검 비용<br>
+        예상 순절감액 = 지원 가능 단지 × 단지당 기대 절감액 × 예방 효과 − 예상 사업비<br>
+        ※ 모든 값은 가정에 따른 시뮬레이션이며 실제 성과가 아닙니다.
+      </div>
+    </div>
+    <div class="rpanel">
+      <h3>지역별 추가 점검 필요 현황</h3>
+      <div class="cap">청주시 읍면동(데모) · 점검 필요도가 아니라 데이터 확보율과 노후 단지 비중 기준</div>
+      <div class="bars" id="needBars"></div>
+      <h3 style="margin-top:16px">데이터 확보율</h3>
+      <div class="cap">공개데이터로 확인 가능한 항목 비율 (데모)</div>
+      <div class="bars" id="dataBars"></div>
+      <div class="interp" style="margin-top:10px">확보율이 낮은 지역은 지원 대상에서 제외하지 않고, 먼저 현장 확인 항목으로 분류합니다.</div>
+    </div>
+  </div>
+  <div class="rpanel" style="margin-top:14px">
+    <h3>지원 검토 대상 (데모)</h3>
+    <div class="cap">데이터 확보율·건축연도·급수방식 기준의 검토 후보. 확정 대상이 아니며, 관리주체 확인 후 선정합니다.</div>
+    <div id="candList"></div>
+  </div>
+  <div class="disclaim">본 서비스는 K-water AI 체험형 인턴 해커톤을 위한 공개자료 기반 개인 연구 시안이며, 한국수자원공사의 공식 서비스가 아닙니다.</div>
+</section>
+
+<!-- ==================== PAGE 5 · 출처 ==================== -->
+<section class="page" id="p-source">
+  <div class="hero">
+    <h1>데이터 출처 및 신뢰성</h1>
+    <p>모든 수치는 출처·기준연도·제공 범위를 함께 표시합니다. 현재 화면의 단지·지역 수치는 데모(가상)이며, 실측 수치는 아래에 별도 표기했습니다.</p>
+  </div>
+  <div class="legendrow">
+    <span class="chip ok">확인 완료</span><span>공식 자료 확인</span>
+    <span class="chip warn">추가 확인 필요</span><span>관리주체·기관 확인 필요</span>
+    <span class="chip na">정보 미제공</span><span>공개자료 없음</span>
+    <span class="chip sim">시뮬레이션</span><span>가정에 따른 계산</span>
+    <span class="chip na">미매칭</span><span>기관별 단지 식별정보 연결 실패</span>
+  </div>
+  <table class="srctable" id="srcTable">
+    <thead><tr><th style="width:22%">제공기관 / 데이터</th><th style="width:20%">원본 링크 · 식별자</th><th style="width:10%">기준연도</th><th style="width:16%">제공 범위</th><th>상태 · 비고</th></tr></thead>
+    <tbody></tbody>
+  </table>
+
+  <div class="panel-std">
+    <h3>단지코드 매칭 결과</h3>
+    <ul>
+      <li><b>데모(가상) 단지:</b> <span class="chip na">미매칭</span> — 가상의 단지명이므로 실제 국토부 공동주택 단지코드와 연결되지 않습니다.</li>
+      <li><b>실제 연계 시:</b> 국토부 공동주택 단지코드(마스터), PNU·도로명주소(보조 키)로 LH·마이홈포털(hsmpSn)·K-apt 식별자를 매칭합니다.</li>
+      <li>매칭 실패 시 <code>미매칭</code>으로 표시하고 임의로 결합하지 않습니다.</li>
+    </ul>
+  </div>
+  <div class="panel-std">
+    <h3>데이터 결측 현황</h3>
+    <ul>
+      <li><span class="chip warn">추가 확인 필요</span> 배관 교체·점검 이력(단지별) — K-apt 공개 범위 확인 전</li>
+      <li><span class="chip na">정보 미제공</span> 저수조 청소 이력, 단지별 과거 동파 이력, 계량기 개별 연도</li>
+      <li><span class="chip warn">추가 확인 필요</span> 읍면동 단위 고령인구·취약계층 집계</li>
+      <li><span class="chip na">미매칭</span> 데모 단지(가상)</li>
+      <li>결측값은 0으로 처리하지 않으며, 화면에 0으로 표시하지 않습니다.</li>
+    </ul>
+  </div>
+  <div class="panel-std">
+    <h3>지표 계산식</h3>
+    <ul>
+      <li><b>계량기 1만 개당 동파 발생</b> = 동파 계량기 수 ÷ 총 설치 계량기 수 × 10,000 (설치 계량기 수 미확보 시 산출하지 않으며, 세대수로 임의 대체하지 않음)</li>
+      <li><b>세대수 대비 동파 참고지표</b> = 지역 동파 계량기 수 ÷ 지역 세대수 × 10,000 (별도 지표명으로 표시)</li>
+      <li><b>노후 공동주택 비율</b> = 준공 20년 이상 단지 수 ÷ 전체 단지 수 (기준연도 명시)</li>
+      <li><b>노후관 비율</b> = 노후관 길이 ÷ 총 관로 길이</li>
+      <li><b>점검 필요도</b> = 연식·교체 이력·지역 단수·동파·한파 가중평균 (가중치는 검증 전 가정값, 정보 부족 시 미산정)</li>
+    </ul>
+  </div>
+  <div class="panel-std">
+    <h3>해석상 주의사항</h3>
+    <ul>
+      <li>정수장 수질을 개별 아파트 수질로 표시하지 않습니다.</li>
+      <li>지역별 사고 발생률을 개별 아파트 사고 확률로 표현하지 않습니다.</li>
+      <li>건물 연식만으로 배관 상태를 판단하지 않습니다.</li>
+      <li>전국 연간 총단수(12,937건·46,709.9시간)는 모든 원인의 단수 통계이며 동파 피해로만 해석하지 않습니다.</li>
+      <li>2025년 데이터를 우선하되 미공개 항목은 확인 가능한 최신 기준연도를 표시합니다.</li>
+    </ul>
+  </div>
+  <div class="panel-std">
+    <h3>개인정보 보호 및 정정 요청 절차</h3>
+    <ul>
+      <li>세대·호수·개별 사용량은 수집하지 않으며, 단지 단위 집계만 다룹니다.</li>
+      <li>소규모 단지는 통계를 비공개합니다.</li>
+      <li>정보 오류 신고 → 관리주체 의견청취 → 14일 내 검토 → 정정 이력 공개(운영 기준).</li>
+      <li>단지명 상세 정보는 권한자만 조회하며, 시민 화면에는 지역 통계 우선 제공.</li>
+    </ul>
+  </div>
+  <div class="disclaim">본 서비스는 K-water AI 체험형 인턴 해커톤을 위한 공개자료 기반 개인 연구 시안이며, 한국수자원공사의 공식 서비스가 아닙니다.</div>
+</section>
+
+</main>
+
+<div class="toast" id="toast"></div>
+<div class="tip" id="tip"></div>
+
+<script>
+(function(){
+"use strict";
+
+/* =========================================================
+   데이터 (데모 = 가상)
+   ========================================================= */
+var DEMO = true; // 데모 모드 (가상 단지·가상 지역 수치)
+
+var COMPLEXES = [
+  {id:"c1", name:"청주 물빛마을 1단지", dong:"청주시 흥덕구(가상)", x:30, y:30, year:2005, hh:850,  supply:"가압급수", mgmt:"위탁관리", type:"민간분양", pipe:"확인 필요", tank:"확인 필요", meter:"외부 노출(가정)"},
+  {id:"c2", name:"청주 새벽마을 2단지", dong:"청주시 서원구(가상)", x:62, y:22, year:1998, hh:620,  supply:"고가수조", mgmt:"직영관리", type:"공공임대", pipe:"정보 미제공", tank:"확인 필요", meter:"계단실 내부(가정)"},
+  {id:"c3", name:"청주 오솔길마을 3단지", dong:"청주시 청원구(가상)", x:70, y:58, year:2012, hh:1120, supply:"직결급수", mgmt:"위탁관리", type:"민간분양", pipe:"확인 필요", tank:"확인 필요", meter:"외부 노출(가정)"},
+  {id:"c4", name:"청주 한내뜰 4단지", dong:"청주시 상당구(가상)", x:38, y:66, year:1994, hh:480,  supply:"고가수조", mgmt:"직영관리", type:"혼합단지", pipe:"정보 미제공", tank:"확인 필요", meter:"계단실 내부(가정)"},
+  {id:"c5", name:"청주 첫눈마을 5단지", dong:"청주시 흥덕구(가상)", x:52, y:44, year:2018, hh:1340, supply:"직결급수", mgmt:"위탁관리", type:"민간분양", pipe:"확인 필요", tank:"확인 필요", meter:"계단실 내부(가정)"},
+  {id:"c6", name:"청주 모래내마을 6단지", dong:"청주시 서원구(가상)", x:22, y:52, year:2001, hh:710,  supply:"가압급수", mgmt:"위탁관리", type:"민간분양", pipe:"확인 필요", tank:"확인 필요", meter:"외부 노출(가정)"}
+];
+
+var DEMO_REGION = {
+  name:"청주시(데모)", sido:"충청북도",
+  kpi:{ water:{v:42, unit:"건", prev:47, year:2024, label:"단수 발생 건수"},
+        freeze:{v:128, unit:"개", prev:150, year:2024, label:"수도계량기 동파"},
+        old:{v:38.5, unit:"%", prev:37.9, year:2024, label:"노후 공동주택 비율"},
+        pipe:{v:12.4, unit:"%", prev:12.9, year:2024, label:"상수도 노후관 비율"} },
+  trend:{ years:["2020","2021","2022","2023","2024"], water:[61,58,52,47,42], freeze:[210,185,170,150,128] },
+  years:[["1990 이전",14],["1991~2000",96],["2001~2010",142],["2011~2020",118],["2021 이후",30]],
+  quality:[["탁도","0.5 NTU 이하","0.12 NTU","적합"],["잔류염소","0.2~1.0 mg/L","0.42 mg/L","적합"],["철","0.3 mg/L 이하","0.02 mg/L","적합"],["망간","0.05 mg/L 이하","0.01 mg/L","적합"],["일반세균","100 CFU/mL 이하","2 CFU/mL","적합"]]
+};
+
+/* 17개 시도 타일 지도 데이터 — 동파만 실측(8개 시도, 2024 K-water) */
+var SIDO = [
+  {id:"gyeonggi",  name:"경기", c:2, r:1, v:{dist:5420, water:3120, old:36, quality:98.1}},
+  {id:"gangwon",   name:"강원", c:4, r:1, v:{dist:640,  water:410,  old:44, quality:97.6}},
+  {id:"incheon",   name:"인천", c:1, r:2, v:{dist:1080, water:520,  old:39, quality:98.3}, freeze:576},
+  {id:"seoul",     name:"서울", c:2, r:2, v:{dist:2980, water:1180, old:41, quality:98.6}, freeze:2001},
+  {id:"chungbuk",  name:"충북", c:3, r:2, v:{dist:620,  water:180,  old:35, quality:97.9}},
+  {id:"gyeongbuk", name:"경북", c:5, r:2, v:{dist:880,  water:310,  old:43, quality:97.4}},
+  {id:"chungnam",  name:"충남", c:1, r:3, v:{dist:940,  water:290,  old:42, quality:97.7}},
+  {id:"sejong",    name:"세종", c:2, r:3, v:{dist:290,  water:60,   old:18, quality:98.4}},
+  {id:"daejeon",   name:"대전", c:3, r:3, v:{dist:760,  water:240,  old:33, quality:98.0}, freeze:38},
+  {id:"daegu",     name:"대구", c:4, r:3, v:{dist:910,  water:330,  old:39, quality:98.2}, freeze:33},
+  {id:"ulsan",     name:"울산", c:5, r:3, v:{dist:520,  water:160,  old:31, quality:98.1}},
+  {id:"jeonbuk",   name:"전북", c:1, r:4, v:{dist:700,  water:230,  old:40, quality:97.5}},
+  {id:"gwangju",   name:"광주", c:2, r:4, v:{dist:560,  water:150,  old:33, quality:98.2}, freeze:54},
+  {id:"jeonnam",   name:"전남", c:3, r:4, v:{dist:720,  water:220,  old:41, quality:97.3}},
+  {id:"gyeongnam", name:"경남", c:4, r:4, v:{dist:1060, water:350,  old:37, quality:97.9}},
+  {id:"busan",     name:"부산", c:5, r:4, v:{dist:1140, water:470,  old:38, quality:98.0}, freeze:93},
+  {id:"jeju",      name:"제주", c:1, r:5, v:{dist:310,  water:110,  old:28, quality:98.5}}
+];
+
+var LAYER_META = {
+  dist:   {label:"공동주택 분포", unit:"개 단지", tag:"데모(가상)", note:"시도별 공동주택 단지 수(가상)"},
+  water:  {label:"지역 단수",     unit:"건",     tag:"데모(가상)", note:"시도별 단수 발생 건수(가상)"},
+  freeze: {label:"지역 동파",     unit:"개",     tag:"2024 실측 일부", note:"K-water 2024: 8개 시도 확인 · 나머지 시도 정보 미제공"},
+  old:    {label:"노후 공동주택", unit:"%",      tag:"데모(가상)", note:"준공 20년 이상 단지 비율(가상)"},
+  quality:{label:"수질검사 적합률", unit:"%",    tag:"데모(가상)", note:"정수장·수도꼭지 검사 기준 적합률(가상)"}
+};
+
+/* =========================================================
+   유틸
+   ========================================================= */
+function $(s, r){ return (r||document).querySelector(s); }
+function $$(s, r){ return [].slice.call((r||document).querySelectorAll(s)); }
+function esc(s){ return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
+function fmt(n){ return Number(n).toLocaleString("ko-KR"); }
+function load(key, d){ try{ var v = JSON.parse(localStorage.getItem(key)); return v == null ? d : v; }catch(e){ return d; } }
+function save(key, v){ try{ localStorage.setItem(key, JSON.stringify(v)); }catch(e){} }
+var toastT;
+function toast(msg){ var t = $("#toast"); t.textContent = msg; t.classList.add("on"); clearTimeout(toastT); toastT = setTimeout(function(){ t.classList.remove("on"); }, 1600); }
+
+/* tooltip */
+var tip = $("#tip");
+document.addEventListener("mousemove", function(e){
+  var el = e.target && e.target.closest ? e.target.closest("[data-tip]") : null;
+  if(el){ tip.textContent = el.getAttribute("data-tip"); tip.classList.add("on"); tip.style.left = (e.clientX + 14) + "px"; tip.style.top = (e.clientY - 28) + "px"; }
+  else { tip.classList.remove("on"); }
+});
+
+/* =========================================================
+   상태
+   ========================================================= */
+var state = {
+  q:"", sido:"", year:"", supply:"", hh:"", mgmt:"", type:"",
+  favOnly:false,
+  sel:null,
+  layer:"dist",
+  mapView:"cj",
+  favs: load("wlc2_fav", []),
+  cmp: load("wlc2_cmp", [])
+};
+
+/* =========================================================
+   필터
+   ========================================================= */
+function matchYear(y){
+  if(!state.year) return true;
+  if(state.year === "~1999") return y <= 1999;
+  if(state.year === "2000~2009") return y >= 2000 && y <= 2009;
+  if(state.year === "2010~2019") return y >= 2010 && y <= 2019;
+  if(state.year === "2020~") return y >= 2020;
+  return true;
+}
+function matchHH(h){
+  if(!state.hh) return true;
+  if(state.hh === "~499") return h < 500;
+  if(state.hh === "500~999") return h >= 500 && h < 1000;
+  if(state.hh === "1000~") return h >= 1000;
+  return true;
+}
+function filtered(){
+  return COMPLEXES.filter(function(c){
+    if(state.favOnly && state.favs.indexOf(c.id) < 0) return false;
+    if(state.sido && state.sido !== "충청북도") return false;
+    if(state.q){
+      var hay = (c.name + " " + c.dong + " " + c.supply + " " + c.type).toLowerCase();
+      if(hay.indexOf(state.q.toLowerCase()) < 0) return false;
+    }
+    if(!matchYear(c.year)) return false;
+    if(state.supply && c.supply !== state.supply) return false;
+    if(!matchHH(c.hh)) return false;
+    if(state.mgmt && c.mgmt !== state.mgmt) return false;
+    if(state.type && c.type !== state.type) return false;
+    return true;
+  });
+}
+
+/* =========================================================
+   렌더: 목록
+   ========================================================= */
+function statusChip(txt){
+  if(txt === "확인 완료") return '<span class="chip ok">'+esc(txt)+'</span>';
+  if(txt === "확인 필요") return '<span class="chip warn">'+esc(txt)+'</span>';
+  return '<span class="chip na">'+esc(txt)+'</span>';
+}
+function renderList(){
+  var items = filtered();
+  var el = $("#list");
+  $("#listCount").textContent = items.length + "개";
+  if(!items.length){
+    el.innerHTML = '<div style="padding:28px 10px;text-align:center;color:var(--gray);font-size:13px">조건에 맞는 단지가 없습니다.<br><br><button class="fbtn" id="emptyReset">필터 초기화</button></div>';
+    var er = $("#emptyReset"); if(er) er.onclick = resetFilters;
+    return;
+  }
+  var h = "";
+  items.forEach(function(c){
+    var fav = state.favs.indexOf(c.id) >= 0;
+    var inCmp = state.cmp.indexOf(c.id) >= 0;
+    h += '<article class="card' + (state.sel === c.id ? " sel" : "") + '" data-id="' + c.id + '">'
+      + '  <div class="top"><div class="nm">' + esc(c.name) + '</div>'
+      + '    <button class="heart' + (fav ? " on" : "") + '" data-fav="' + c.id + '" title="관심단지" aria-label="관심단지">'
+      + '      <svg viewBox="0 0 24 24" fill="' + (fav ? "currentColor" : "none") + '" stroke="currentColor" stroke-width="2"><path d="M12 20.5s-7.5-4.6-9.3-9A5.2 5.2 0 0 1 12 6.4a5.2 5.2 0 0 1 9.3 5.1c-1.8 4.4-9.3 9-9.3 9z"/></svg></button></div>'
+      + '  <div class="loc">' + esc(c.dong) + '</div>'
+      + '  <div class="kv"><span class="k">준공연도</span><span class="v">' + c.year + '년</span>'
+      + '    <span class="k">세대수</span><span class="v">' + fmt(c.hh) + '세대</span>'
+      + '    <span class="k">급수방식</span><span class="v">' + esc(c.supply) + '</span></div>'
+      + '  <div class="statlines"><span>' + statusChip("확인 완료") + ' 기본정보</span><span>' + statusChip(c.pipe) + ' 배관 교체 이력</span></div>'
+      + '  <div class="acts"><button class="btn-ghost" data-open="' + c.id + '">상세보기</button>'
+      + '    <button class="' + (inCmp ? "btn-primary dis" : "btn-primary") + '" data-cmp="' + c.id + '">' + (inCmp ? "비교함 ✓" : "+ 비교하기") + '</button></div>'
+      + '</article>';
+  });
+  el.innerHTML = h;
+
+  $$("#list .card").forEach(function(card){
+    card.addEventListener("click", function(e){
+      if(e.target.closest("[data-fav]") || e.target.closest("[data-cmp]") || e.target.closest("[data-open]")) return;
+      selectComplex(card.getAttribute("data-id"));
+    });
+  });
+  $$("#list [data-fav]").forEach(function(b){ b.onclick = function(e){ e.stopPropagation(); toggleFav(b.getAttribute("data-fav")); }; });
+  $$("#list [data-open]").forEach(function(b){ b.onclick = function(e){ e.stopPropagation(); selectComplex(b.getAttribute("data-open")); }; });
+  $$("#list [data-cmp]").forEach(function(b){ b.onclick = function(e){ e.stopPropagation(); addCmp(b.getAttribute("data-cmp")); }; });
+}
+
+/* =========================================================
+   관심 · 비교
+   ========================================================= */
+function toggleFav(id){
+  var i = state.favs.indexOf(id);
+  if(i >= 0){ state.favs.splice(i,1); toast("관심단지에서 해제했습니다"); }
+  else { state.favs.push(id); toast("관심단지에 추가했습니다"); }
+  save("wlc2_fav", state.favs);
+  updateCounts(); renderList(); if(state.sel) renderDetail(state.sel); renderCompare(); renderCby();
+}
+function addCmp(id){
+  if(state.cmp.indexOf(id) >= 0){ state.cmp = state.cmp.filter(function(x){ return x !== id; }); toast("비교함에서 제외했습니다"); }
+  else {
+    if(state.cmp.length >= 3){ toast("최대 3개 단지만 비교할 수 있습니다"); return; }
+    state.cmp.push(id); toast("비교함에 추가했습니다 (" + state.cmp.length + "/3)");
+  }
+  save("wlc2_cmp", state.cmp);
+  updateCounts(); renderList(); if(state.sel) renderDetail(state.sel); renderCompare();
+}
+function updateCounts(){
+  $("#favCount").textContent = state.favs.length;
+  $("#cmpCount").textContent = state.cmp.length;
+}
+
+/* =========================================================
+   지도: 청주 데모 SVG
+   ========================================================= */
+var svg = null, plane = null, markersG = null;
+var mview = { s:1, tx:0, ty:0 };
+var drag = null, moved = false;
+
+function applyView(){
+  if(!plane) return;
+  plane.setAttribute("transform", "translate(" + mview.tx + " " + mview.ty + ") scale(" + mview.s + ")");
+  drawMarkers();
+}
+function toSvg(evt){
+  var r = svg.getBoundingClientRect();
+  return { x:(evt.clientX - r.left) * 1000 / r.width, y:(evt.clientY - r.top) * 700 / r.height };
+}
+function zoomAt(factor, cx, cy){
+  var s0 = mview.s, s1 = Math.max(0.55, Math.min(4, s0 * factor));
+  var k = s1 / s0;
+  mview.tx = cx - (cx - mview.tx) * k;
+  mview.ty = cy - (cy - mview.ty) * k;
+  mview.s = s1;
+  applyView();
+}
+function resetView(){ mview = { s:1, tx:0, ty:0 }; applyView(); }
+
+function drawMarkers(){
+  if(!markersG) return;
+  var h = "";
+  var s = mview.s;
+  var placed = [];
+  COMPLEXES.forEach(function(c){
+    var px = c.x * 10, py = c.y * 7;
+    placed.push({c:c, px:px, py:py});
+  });
+  /* 간단 클러스터: 화면축소 시 근접 마커 묶음 */
+  var used = [];
+  placed.forEach(function(p, i){
+    if(used[i]) return;
+    var group = [p];
+    placed.forEach(function(q, j){
+      if(j <= i || used[j]) return;
+      var d = Math.sqrt(Math.pow(p.px - q.px,2) + Math.pow(p.py - q.py,2));
+      if(d < 150 / s){ group.push(q); used[j] = true; }
+    });
+    used[i] = true;
+    if(group.length > 1){
+      var ax = 0, ay = 0; group.forEach(function(g){ ax += g.px; ay += g.py; }); ax /= group.length; ay /= group.length;
+      var ids = group.map(function(g){ return g.c.id; }).join(",");
+      h += '<g class="cluster" data-cluster="' + ids + '" style="cursor:pointer">'
+        + '<circle cx="' + ax + '" cy="' + ay + '" r="' + (24/s) + '" fill="#087ECB" fill-opacity=".9" stroke="#fff" stroke-width="3"/>'
+        + '<text x="' + ax + '" y="' + (ay + 5/s) + '" text-anchor="middle" font-size="' + (15/s) + '" font-weight="800" fill="#fff">' + group.length + '</text>'
+        + '</g>';
+    } else {
+      var c2 = p.c; var active = state.sel === c2.id;
+      var r = 10 / Math.min(s, 1.8);
+      h += '<g class="marker" data-id="' + c2.id + '" style="cursor:pointer">'
+        + '<circle cx="' + p.px + '" cy="' + p.py + '" r="' + (active ? r*1.5 : r) + '" fill="' + (active ? "#005BAC" : "#ffffff") + '" stroke="' + (active ? "#005BAC" : "#087ECB") + '" stroke-width="' + (3/s) + '"/>'
+        + '<circle cx="' + p.px + '" cy="' + p.py + '" r="' + (r*0.42) + '" fill="' + (active ? "#ffffff" : "#087ECB") + '"/>'
+        + (active ? '<text x="' + p.px + '" y="' + (p.py - r*1.7) + '" text-anchor="middle" font-size="' + (13/s) + '" font-weight="800" fill="#0B2545">' + esc(c2.name) + '</text>' : '')
+        + '</g>';
+    }
+  });
+  markersG.innerHTML = h;
+
+  $$("#markers .marker").forEach(function(m){
+    m.onclick = function(e){
+      var id = m.getAttribute("data-id");
+      selectComplex(id);
+      e.stopPropagation();
+    };
+  });
+  $$("#markers .cluster").forEach(function(cl){
+    cl.onclick = function(e){
+      e.stopPropagation();
+      var c = toSvg(e);
+      var ids = cl.getAttribute("data-cluster").split(",");
+      zoomAt(1.7, c.x, c.y);
+      if(ids.length === 1) selectComplex(ids[0]);
+    };
+  });
+}
+
+function initMap(){
+  svg = $("#cjSvg"); plane = $("#cjPlane"); markersG = $("#markers");
+  if(!svg) return;
+  svg.addEventListener("pointerdown", function(e){
+    if(e.target.closest(".marker, .cluster")) return;
+    drag = { x:e.clientX, y:e.clientY, tx:mview.tx, ty:mview.ty }; moved = false;
+    try{ svg.setPointerCapture(e.pointerId); }catch(err){}
+  });
+  svg.addEventListener("pointermove", function(e){
+    if(!drag) return;
+    var r = svg.getBoundingClientRect();
+    var dx = (e.clientX - drag.x) * 1000 / r.width;
+    var dy = (e.clientY - drag.y) * 700 / r.height;
+    if(Math.abs(dx) + Math.abs(dy) > 3) moved = true;
+    mview.tx = drag.tx + dx; mview.ty = drag.ty + dy;
+    applyView();
+  });
+  function endDrag(){ drag = null; }
+  svg.addEventListener("pointerup", endDrag);
+  svg.addEventListener("pointercancel", endDrag);
+  svg.addEventListener("wheel", function(e){ e.preventDefault(); var c = toSvg(e); zoomAt(e.deltaY < 0 ? 1.15 : 0.87, c.x, c.y); }, {passive:false});
+
+  $$(".maptools [data-z]").forEach(function(b){
+    b.onclick = function(){
+      var k = b.getAttribute("data-z");
+      if(k === "in") zoomAt(1.3, 500, 350);
+      else if(k === "out") zoomAt(0.77, 500, 350);
+      else resetView();
+    };
+  });
+}
+
+/* =========================================================
+   지도: 전국 시도 타일맵
+   ========================================================= */
+function shade(v, min, max){
+  var t = (v - min) / (max - min || 1);
+  var L = 93 - t * 55;   // 밝->어두
+  return "hsl(205, 72%, " + L.toFixed(0) + "%)";
+}
+function layerValue(s, layer){
+  if(layer === "freeze"){
+    if(s.freeze == null) return null;
+    return s.freeze;
+  }
+  return s.v[layer];
+}
+function renderKr(gridEl, layer, opts){
+  opts = opts || {};
+  var vals = SIDO.map(function(s){ return layerValue(s, layer); }).filter(function(v){ return v != null; });
+  var mn = Math.min.apply(null, vals), mx = Math.max.apply(null, vals);
+  var meta = LAYER_META[layer];
+  var h = "";
+  SIDO.forEach(function(s){
+    var v = layerValue(s, layer);
+    var style = "grid-column:" + s.c + ";grid-row:" + s.r + ";";
+    if(v == null){
+      h += '<button class="kr-tile na" data-sido="' + s.id + '" style="' + style + '" data-tip="' + esc(s.name + " · " + meta.label + ": 정보 미제공") + '">'
+        + esc(s.name) + '<span class="val">확인 필요</span></button>';
+      return;
+    }
+    var col = shade(v, mn, mx);
+    var t = (v - mn) / (mx - mn || 1);
+    var dark = t > 0.55 ? " dark" : "";
+    var tipTxt = s.name + " · " + meta.label + ": " + fmt(v) + " " + meta.unit + " [" + meta.tag + "]";
+    h += '<button class="kr-tile' + dark + '" data-sido="' + s.id + '" style="' + style + 'background:' + col + '" data-tip="' + esc(tipTxt) + '">'
+      + esc(s.name) + '<span class="val">' + fmt(v) + '</span></button>';
+  });
+  gridEl.innerHTML = h;
+}
+function currentKrLayer(){ return state.layer; }
+function renderKrAll(){
+  renderKr($("#krGrid"), state.layer);
+  if($("#krGrid2")){
+    var l2 = $("#krLayer2").value;
+    renderKr($("#krGrid2"), l2);
+    var meta = LAYER_META[l2];
+    $("#krInterp").textContent = "현재 레이어: " + meta.label + " — " + meta.note + "." + (l2 === "freeze" ? " 회색 타일은 정보 미제공(원본 확인 필요)입니다." : "");
+  }
+  // legend
+  var meta = LAYER_META[state.layer];
+  $("#mapLegend").innerHTML = "<span><b>레이어</b> " + esc(meta.label) + " (" + esc(meta.tag) + ")</span><span>" + esc(meta.note) + "</span>";
+}
+function initKrEvents(){
+  var g1 = $("#krGrid");
+  var g2 = $("#krGrid2");
+  function bind(g){
+    if(!g) return;
+    $$(".kr-tile", g).forEach(function(t){
+      t.onclick = function(){
+        var id = t.getAttribute("data-sido");
+        if(id === "chungbuk"){ state.mapView = "cj"; setMapView("cj"); setSidoFilter("충청북도"); toast("충청북도 청주시 데모 지도로 이동했습니다"); }
+        else { toast("데모 데이터는 청주시만 포함되어 있습니다"); }
+      };
+    });
+  }
+  bind(g1); bind(g2);
+  if($("#krLayer2")) $("#krLayer2").onchange = function(){ renderKrAll(); };
+}
+
+/* =========================================================
+   상세 패널
+   ========================================================= */
+function setSidoFilter(v){ state.sido = v; $("#fSido").value = v; renderList(); }
+
+function selectComplex(id){
+  state.sel = id;
+  var grid = $("#exploreGrid");
+  grid.classList.remove("no-detail");
+  grid.classList.add("has-detail");
+  renderList();
+  renderDetail(id);
+  drawMarkers();
+  $("#detailPanel").classList.remove("show"); void $("#detailPanel").offsetWidth; $("#detailPanel").classList.add("show");
+}
+function ageOf(y){ var now = 2026; return now - y; }
+function renderDetail(id){
+  var c = COMPLEXES.filter(function(x){ return x.id === id; })[0];
+  if(!c) return;
+  var fav = state.favs.indexOf(c.id) >= 0;
+  var inCmp = state.cmp.indexOf(c.id) >= 0;
+  var k = DEMO_REGION.kpi;
+  var h = "";
+  h += '<div class="dhead"><div class="t">' + esc(c.name) + '</div><div class="s">' + esc(c.dong) + ' · ' + esc(c.type) + '</div></div>';
+
+  h += '<div class="dsec"><h4>1. 기본 정보</h4><div class="dgrid">'
+    + '<div class="dcell"><div class="k">준공연도</div><div class="v">' + c.year + '년 <span style="font-size:11px;font-weight:700;color:var(--gray)">(' + ageOf(c.year) + '년 경과)</span></div></div>'
+    + '<div class="dcell"><div class="k">세대수</div><div class="v">' + fmt(c.hh) + '세대</div></div>'
+    + '<div class="dcell"><div class="k">급수방식</div><div class="v">' + esc(c.supply) + '</div></div>'
+    + '<div class="dcell"><div class="k">관리방식</div><div class="v">' + esc(c.mgmt) + '</div></div>'
+    + '</div></div>';
+
+  h += '<div class="dsec"><h4>2. 수도시설 관련 확인 정보</h4>'
+    + '<div class="drow"><span class="l">급수방식</span>' + statusChip("확인 완료") + '</div>'
+    + '<div class="drow"><span class="l">계량기 위치</span><span style="font-size:12.5px;font-weight:700">' + esc(c.meter) + '</span></div>'
+    + '<div class="drow"><span class="l">저수조 유무·점검</span>' + statusChip(c.tank) + '</div>'
+    + '<div class="note">건물 연식만으로 배관 상태를 판단하지 않습니다. 계량기 위치는 가상 예시입니다.</div></div>';
+
+  h += '<div class="dsec"><h4>3. 배관 교체 및 점검 이력</h4>'
+    + '<div class="drow"><span class="l">배관 교체 이력</span>' + statusChip(c.pipe) + '</div>'
+    + '<div class="drow"><span class="l">최근 점검 이력</span>' + statusChip("확인 필요") + '</div>'
+    + '<div class="note">K-apt 공개 범위 확인 전까지는 <b>미확인</b>으로 표시합니다. 관리사무소 확인 필요 항목입니다.</div></div>';
+
+  h += '<div class="dsec"><h4>4. 지역 단수·동파 발생 현황 (청주시 · 데모)</h4>'
+    + '<div class="dgrid">'
+    + '<div class="dcell"><div class="k">단수 발생 (2024)</div><div class="v">' + fmt(k.water.v) + '건</div></div>'
+    + '<div class="dcell"><div class="k">계량기 동파 (2024)</div><div class="v">' + fmt(k.freeze.v) + '개</div></div>'
+    + '</div>'
+    + '<div class="note">지역 통계이며 <b>이 단지의 발생 확률이 아닙니다.</b></div></div>';
+
+  h += '<div class="dsec"><h4>5. 지역 수질검사 결과 (청주시 · 데모)</h4>';
+  DEMO_REGION.quality.forEach(function(r){
+    h += '<div class="drow"><span class="l">' + esc(r[0]) + ' <span style="color:var(--gray);font-weight:600">(' + esc(r[1]) + ')</span></span><span style="font-weight:800;color:var(--green)">' + esc(r[3]) + '</span></div>';
+  });
+  h += '<div class="note">정수장·수도꼭지 검사 기준이며, 단지 내부 배관·저수조 상태는 반영되지 않습니다. 정확한 수질은 수돗물 안심확인제 신청으로 확인하세요.</div></div>';
+
+  h += '<div class="dsec"><h4>6. 입주 전 확인 체크리스트</h4><ul class="chk">'
+    + '<li><input type="checkbox"><span>최근 배관 교체 여부를 관리사무소에 확인</span></li>'
+    + '<li><input type="checkbox"><span>수압 및 온수 공급 상태 확인</span></li>'
+    + '<li><input type="checkbox"><span>녹물 발생 이력 확인 (수돗물 안심확인제 신청)</span></li>'
+    + '<li><input type="checkbox"><span>수도계량기 위치 및 보온 상태 확인</span></li>'
+    + '<li><input type="checkbox"><span>저수조 관리 및 청소 이력 확인</span></li>'
+    + '<li><input type="checkbox"><span>최근 단수 발생 여부 확인</span></li>'
+    + '<li><input type="checkbox"><span>수도시설 관리주체 및 연락처 확인</span></li>'
+    + '</ul></div>';
+
+  h += '<div class="dactions">'
+    + '<button class="' + (inCmp ? "btn-primary dis" : "btn-primary") + '" id="dCmp">' + (inCmp ? "비교함 ✓ (다시 누르면 제외)" : "+ 비교함에 추가") + '</button>'
+    + '<button class="btn-ghost" id="dFav">' + (fav ? "♥ 관심단지" : "♡ 관심단지") + '</button>'
+    + '</div>';
+
+  var panel = $("#detailPanel");
+  panel.innerHTML = h;
+  var dc = $("#dCmp"); if(dc) dc.onclick = function(){ addCmp(c.id); };
+  var df = $("#dFav"); if(df) df.onclick = function(){ toggleFav(c.id); };
+}
+
+/* =========================================================
+   지도 뷰 전환 / 레이어
+   ========================================================= */
+function setMapView(v){
+  state.mapView = v;
+  $("#cjWrap").style.display = v === "cj" ? "block" : "none";
+  $("#krWrap").style.display = v === "kr" ? "block" : "none";
+  $("#btnMapView").textContent = v === "cj" ? "전국 시도" : "청주 데모 지도";
+  if(v === "kr") renderKrAll();
+}
+function initLayers(){
+  $$("#layers button").forEach(function(b){
+    b.onclick = function(){
+      state.layer = b.getAttribute("data-layer");
+      $$("#layers button").forEach(function(x){ x.classList.toggle("on", x === b); });
+      renderKrAll();
+      toast(LAYER_META[state.layer].label + " 레이어");
+    };
+  });
+  $("#btnMapView").onclick = function(){ setMapView(state.mapView === "cj" ? "kr" : "cj"); };
+}
+
+/* =========================================================
+   검색 자동완성
+   ========================================================= */
+function initSearch(){
+  var q = $("#q"), ac = $("#ac");
+  function build(){
+    var v = q.value.trim().toLowerCase();
+    var out = [];
+    if(!v){ ac.classList.remove("on"); return; }
+    COMPLEXES.forEach(function(c){
+      if((c.name + " " + c.dong).toLowerCase().indexOf(v) >= 0) out.push({t:c.name, s:c.dong, id:c.id, type:"단지"});
+    });
+    if("청주시 충청북도 흥덕구 서원구 청원구 상당구".indexOf(v) >= 0 || "청주".indexOf(v) >= 0)
+      out.unshift({t:"청주시 (청주 전체 보기)", s:"충청북도 · 데모 지역", id:"REGION_CHUNGbuk", type:"지역"});
+    out = out.slice(0, 8);
+    if(!out.length){ ac.innerHTML = '<div class="ac-item"><span>검색 결과가 없습니다</span></div>'; ac.classList.add("on"); return; }
+    ac.innerHTML = out.map(function(o){
+      return '<div class="ac-item" data-id="' + esc(o.id) + '" data-type="' + o.type + '"><span>' + esc(o.t) + '</span><span class="sub">' + esc(o.type) + ' · ' + esc(o.s) + '</span></div>';
+    }).join("");
+    ac.classList.add("on");
+    $$(".ac-item", ac).forEach(function(it){
+      it.onclick = function(){
+        var id = it.getAttribute("data-id");
+        if(it.getAttribute("data-type") === "지역"){ q.value = "청주"; ac.classList.remove("on"); state.q = "청주"; renderList(); return; }
+        q.value = it.childNodes[0].textContent; ac.classList.remove("on"); state.q = q.value; renderList(); selectComplex(id);
+      };
+    });
+  }
+  q.addEventListener("input", function(){ state.q = q.value.trim(); renderList(); build(); });
+  q.addEventListener("focus", build);
+  q.addEventListener("keydown", function(e){
+    if(e.key === "Enter"){ ac.classList.remove("on"); state.q = q.value.trim(); renderList(); var first = $(".ac-item", ac); if(first && first.getAttribute("data-id")){ var id = first.getAttribute("data-id"); if(it(id)) selectComplex(id); else if(first.getAttribute("data-type") === "지역" && id === "REGION_CHUNGbuk"){ state.q = ""; q.value = "청주"; state.q = "청주"; renderList(); gotoPage("region"); } } }
+    if(e.key === "Escape") ac.classList.remove("on");
+  });
+  document.addEventListener("click", function(e){ if(!e.target.closest(".ac-wrap")) ac.classList.remove("on"); });
+  function it(id){ return COMPLEXES.some(function(c){ return c.id === id; }); }
+}
+
+/* =========================================================
+   필터 이벤트
+   ========================================================= */
+function renderSidoOptions(){
+  var sel = $("#fSido");
+  sel.innerHTML = '<option value="">지역 선택 · 전체</option>' + '<option value="충청북도">충청북도 (청주시 데모)</option>';
+}
+function resetFilters(){
+  state.q=""; state.sido=""; state.year=""; state.supply=""; state.hh=""; state.mgmt=""; state.type=""; state.favOnly=false;
+  $("#q").value=""; $("#fSido").value=""; $("#fYear").value=""; $("#fSupply").value=""; $("#fHH").value=""; $("#fMgmt").value=""; $("#fType").value="";
+  $("#btnFavList").classList.remove("on");
+  renderList();
+}
+function findC(id){ return COMPLEXES.filter(function(c){ return c.id === id; })[0]; }
+
+/* =========================================================
+   PAGE 2 차트
+   ========================================================= */
+function initRegion(){
+  // KPI cards
+  var k = DEMO_REGION.kpi;
+  var cards = [
+    {key:"water", v:k.water},
+    {key:"freeze", v:k.freeze},
+    {key:"old", v:k.old},
+    {key:"pipe", v:k.pipe}
+  ];
+  var h = "";
+  cards.forEach(function(c){
+    var d = c.v, diff = d.v - d.prev;
+    var dir = diff > 0 ? "up" : (diff < 0 ? "down" : "flat");
+    var arrow = diff > 0 ? "▲" : (diff < 0 ? "▼" : "–");
+    var diffTxt = Math.abs(diff).toFixed(1) + (d.unit === "%" ? "%p" : d.unit);
+    h += '<div class="rcard">'
+      + '<div class="k">' + esc(d.label) + ' <span class="chip sim">데모</span></div>'
+      + '<div class="v">' + fmt(d.v) + '<small>' + d.unit + '</small></div>'
+      + '<div class="d">기준 ' + d.year + '년 · 전년 대비 <b class="' + dir + '">' + arrow + ' ' + diffTxt + '</b> (전년 ' + fmt(d.prev) + d.unit + ')</div>'
+      + '</div>';
+  });
+  $("#rcards").innerHTML = h;
+
+  // trend chart
+  var tr = DEMO_REGION.trend;
+  $("#chartTrend").innerHTML = lineChart(tr.years, [
+    {name:"단수(건)", color:"#087ECB", data:tr.water, axis:"left"},
+    {name:"동파(개)", color:"#14B8A6", data:tr.freeze, axis:"right"}
+  ]);
+
+  // year bars
+  $("#chartYear").innerHTML = vBar(DEMO_REGION.years.map(function(x){ return {label:x[0], value:x[1]}; }), "단지");
+
+  // water quality table
+  $("#wqBody").innerHTML = DEMO_REGION.quality.map(function(r){
+    return '<tr><td style="font-weight:700">' + esc(r[0]) + '</td><td>' + esc(r[1]) + '</td><td>' + esc(r[2]) + '</td><td><span class="chip ok">' + esc(r[3]) + '</span></td></tr>';
+  }).join("");
+
+  // policy page bars
+  var need = [["흥덕구",82],["서원구",74],["청원구",61],["상당구",68]];
+  $("#needBars").innerHTML = need.map(function(n){
+    return '<div class="barrow"><span>' + esc(n[0]) + ' (데모)</span><div class="b" style="width:' + n[1] + '%"></div><span class="num">' + n[1] + '%</span></div>';
+  }).join("");
+  var dv = [["단지 기본정보",96],["단수·동파 통계",74],["지역 수질",69],["배관·점검 이력",12],["저수조 점검",8]];
+  $("#dataBars").innerHTML = dv.map(function(n){
+    return '<div class="barrow"><span>' + esc(n[0]) + '</span><div class="b soft" style="width:' + n[1] + '%"></div><span class="num">' + n[1] + '%</span></div>';
+  }).join("");
+}
+
+function lineChart(labels, series){
+  var W=580,H=250, pl=46,pr=46,pt=18,pb=32;
+  function maxOf(axis){
+    var arr=[]; series.forEach(function(s){ if((s.axis||"left")===axis) arr = arr.concat(s.data); });
+    return arr.length ? Math.max.apply(null, arr) * (axis === "right" ? 1.45 : 1.15) : 1;
+  }
+  var maxL = maxOf("left"), maxR = maxOf("right"), min = 0;
+  var hasR = series.some(function(s){ return s.axis === "right"; });
+  function X(i){ return pl + (W-pl-pr) * i / (labels.length-1); }
+  function Y(v, axis){ var mx = (axis==="right" ? maxR : maxL); return H-pb - (H-pt-pb) * ((v-min)/(mx-min)); }
+  var g = '';
+  for(var i=0;i<=4;i++){
+    var y = pt + (H-pt-pb)*i/4;
+    g += '<line x1="'+pl+'" x2="'+(W-pr)+'" y1="'+y+'" y2="'+y+'" stroke="#EAF0F7" stroke-width="1"/>';
+    g += '<text x="'+(pl-6)+'" y="'+(y+4)+'" font-size="10" fill="#94A3B8" text-anchor="end">'+fmt(Math.round(maxL - maxL*i/4))+'</text>';
+    if(hasR){
+      g += '<text x="'+(W-pr+6)+'" y="'+(y+4)+'" font-size="10" fill="#94A3B8" text-anchor="start">'+fmt(Math.round(maxR - maxR*i/4))+'</text>';
+    }
+  }
+  labels.forEach(function(l,i){
+    g += '<text x="'+X(i)+'" y="'+(H-8)+'" font-size="11" fill="#64748B" text-anchor="middle">'+esc(l)+'</text>';
+  });
+  series.forEach(function(s, si){
+    var ax = s.axis || "left";
+    var pts = s.data.map(function(v,i){ return X(i)+','+Y(v, ax); }).join(" ");
+    g += '<polyline points="'+pts+'" fill="none" stroke="'+s.color+'" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>';
+    s.data.forEach(function(v,i){
+      g += '<circle cx="'+X(i)+'" cy="'+Y(v, ax)+'" r="4.5" fill="#fff" stroke="'+s.color+'" stroke-width="3" data-tip="'+esc(labels[i]+'년 '+s.name+': '+fmt(v))+'"/>';
+    });
+  });
+  var lx = pl;
+  series.forEach(function(s){
+    g += '<rect x="'+lx+'" y="'+(pt-12)+'" width="10" height="10" rx="2" fill="'+s.color+'"/>';
+    g += '<text x="'+(lx+14)+'" y="'+(pt-2)+'" font-size="10.5" fill="#64748B">'+esc(s.name)+'</text>';
+    lx += 96;
+  });
+  return '<svg viewBox="0 0 '+W+' '+H+'" role="img">'+g+'</svg>';
+}
+function vBar(items, unit){
+  var W=580,H=220, pl=36,pr=14,pt=16,pb=36;
+  var max = Math.max.apply(null, items.map(function(i){return i.value;})) * 1.2;
+  var bw = (W-pl-pr) / items.length * 0.55;
+  var g = '';
+  for(var i=0;i<=3;i++){
+    var y = pt + (H-pt-pb)*i/3;
+    g += '<line x1="'+pl+'" x2="'+(W-pr)+'" y1="'+y+'" y2="'+y+'" stroke="#EAF0F7"/>';
+    g += '<text x="'+(pl-6)+'" y="'+(y+4)+'" font-size="10" fill="#94A3B8" text-anchor="end">'+Math.round(max*(1-i/3))+'</text>';
+  }
+  items.forEach(function(it, i){
+    var cw = (W-pl-pr)/items.length;
+    var x = pl + cw*i + (cw-bw)/2;
+    var bh = (H-pt-pb) * it.value / max;
+    var y = H-pb-bh;
+    g += '<rect x="'+x+'" y="'+y+'" width="'+bw+'" height="'+bh+'" rx="5" fill="'+(i===2?"#087ECB":"#7FBEE8")+'" data-tip="'+esc(it.label+' · '+fmt(it.value)+' '+unit)+'"/>';
+    g += '<text x="'+(x+bw/2)+'" y="'+(y-6)+'" font-size="11" fill="#172B4D" font-weight="700" text-anchor="middle">'+fmt(it.value)+'</text>';
+    g += '<text x="'+(x+bw/2)+'" y="'+(H-14)+'" font-size="10.5" fill="#64748B" text-anchor="middle">'+esc(it.label)+'</text>';
+  });
+  return '<svg viewBox="0 0 '+W+' '+H+'">'+g+'</svg>';
+}
+
+/* =========================================================
+   PAGE 3 비교
+   ========================================================= */
+function renderCompare(){
+  var ids = state.cmp.map(findC).filter(Boolean);
+  var el = $("#cmpBody");
+  if(!ids.length){
+    el.innerHTML = '<div class="cmpempty">비교할 단지를 아직 선택하지 않았습니다.<br><br><button class="fbtn" id="goExplore">단지 탐색으로 이동</button></div>';
+    var g = $("#goExplore"); if(g) g.onclick = function(){ gotoPage("explore"); };
+    return;
+  }
+  var rows = [
+    {k:"사용승인일", get:function(c){ return c.year + "년"; }},
+    {k:"건물 연식", get:function(c){ return ageOf(c.year) + "년"; }},
+    {k:"세대수", get:function(c){ return fmt(c.hh) + "세대"; }},
+    {k:"급수방식", get:function(c){ return c.supply; }},
+    {k:"관리방식", get:function(c){ return c.mgmt; }},
+    {k:"주거유형", get:function(c){ return c.type; }},
+    {k:"배관 교체 이력", get:function(c){ return c.pipe; }, status:true},
+    {k:"저수조 점검 이력", get:function(c){ return c.tank; }, status:true},
+    {k:"지역 단수 현황", get:function(c){ return fmt(DEMO_REGION.kpi.water.v) + "건 (청주시 데모)"; }},
+    {k:"지역 동파 현황", get:function(c){ return fmt(DEMO_REGION.kpi.freeze.v) + "개 (청주시 데모)"; }},
+    {k:"지역 수질정보", get:function(c){ return "적합 (정수장·수도꼭지 기준)"; }},
+    {k:"추가 확인사항", get:function(c){ return "배관·점검 이력 확인, 계량기 위치 확인"; }}
+  ];
+  var h = '<table class="cmptable" id="cmpTable"><thead><tr><th>비교 항목</th>';
+  ids.forEach(function(c){ h += '<th>' + esc(c.name) + '</th>'; });
+  h += '</tr></thead><tbody>';
+  rows.forEach(function(r){
+    var cells = ids.map(function(c){ var v = r.get(c); return {v:v, raw:v}; });
+    var allSame = cells.every(function(c){ return c.v === cells[0].v; });
+    h += '<tr class="' + (allSame ? "same" : "") + '"><th>' + esc(r.k) + '</th>';
+    cells.forEach(function(cell){
+      if(r.status){
+        h += '<td>' + statusChip(cell.v) + '</td>';
+      } else {
+        h += '<td class="' + (allSame ? "cmp-same" : "") + '">' + esc(cell.v) + '</td>';
+      }
+    });
+    h += '</tr>';
+  });
+  h += '</tbody></table>';
+  el.innerHTML = h;
+  var tbl = $("#cmpTable");
+  if($("#onlyDiff").checked) tbl.classList.add("onlydiff"); else tbl.classList.remove("onlydiff");
+}
+
+/* =========================================================
+   PAGE 4 정책 시뮬레이션
+   ========================================================= */
+function calcSim(){
+  var budget = +$("#sBudget").value;      // 억원
+  var costM = +$("#sCost").value;          // 만원/단지
+  var eff = +$("#sEffect").value / 100;   // %
+  var costEok = costM / 10000;             // 억원
+  var count = Math.floor(budget / costEok);
+  var usedEok = count * costEok;
+  var savingPer = costEok * 2.0;           // 가정 배수 2.0
+  var net = count * savingPer * eff - usedEok;
+  $("#vBudget").textContent = budget;
+  $("#vCost").textContent = fmt(costM);
+  $("#vEffect").textContent = $("#sEffect").value;
+  $("#rCount").textContent = fmt(count);
+  $("#rCost").textContent = usedEok.toFixed(1);
+  $("#rNet").textContent = (net >= 0 ? "" : "−") + Math.abs(net).toFixed(1);
+}
+function initPolicy(){
+  ["sBudget","sCost","sEffect"].forEach(function(id){ $("#" + id).addEventListener("input", calcSim); });
+  calcSim();
+  renderCby();
+}
+function renderCby(){
+  var list = COMPLEXES.slice().sort(function(a,b){ return a.year - b.year; }).slice(0, 5);
+  $("#candList").innerHTML = list.map(function(c, i){
+    return '<div class="drow" style="border-bottom:1px solid #F1F5F9;padding:7px 0">'
+      + '<span class="l">' + (i+1) + '. ' + esc(c.name) + ' <span style="color:var(--gray);font-weight:600">' + c.year + '년 · ' + fmt(c.hh) + '세대 · ' + esc(c.supply) + '</span></span>'
+      + '<span>' + statusChip(c.pipe) + '</span></div>';
+  }).join("");
+}
+
+/* =========================================================
+   PAGE 5 출처표
+   ========================================================= */
+var SOURCES = [
+  ["K-water · 국가상수도 단수 및 동파 (2024)", "data.go.kr/data/15118069", "2024", "지역(시도) 단위", '<span class="chip ok">확인 완료</span> 전국 동파 계량기 7,154개 · 급수관 동결 1,179건(서울 2,001, 인천 576, 부산 93, 광주 54, 대전 38, 대구 33 확인)'],
+  ["K-water · 전국 수도계량기 동파 정보 분석결과", "data.go.kr/data/15117811", "2024", "지역 단위", '<span class="chip warn">추가 확인 필요</span> 세부 항목·기준연도 원본 확인'],
+  ["K-water · 국가상수도 관로 현황", "data.go.kr/data/15118020", "최신", "지역 단위", '<span class="chip warn">추가 확인 필요</span> 노후관 비율 산출 기준 확인'],
+  ["K-water · 상수도법정수질정보 조회 서비스", "data.go.kr/data/15090339", "월별", "정수장·취수장", '<span class="chip ok">확인 완료</span> 정수장 단위 (단지 수질 아님)'],
+  ["K-water · 법정수질검사결과 먹는물 수도꼭지", "data.go.kr/data/15093931", "월별", "수도꼭지(가정·공공시설)", '<span class="chip ok">확인 완료</span> 공급정수장·수도꼭지 위치 기준'],
+  ["K-water · 전국상수도수질검사표준데이터", "data.go.kr/data/15013114", "실시간", "지역 단위", '<span class="chip ok">확인 완료</span>'],
+  ["국토교통부 · 공동주택 단지 기본정보", "data.go.kr/data/15073271", "최신", "단지 단위", '<span class="chip ok">확인 완료</span> 단지코드·사용승인일·세대수·급수방식·난방방식'],
+  ["국토교통부 · 공동주택 기본정보/단지목록 서비스", "data.go.kr/data/15058453 · 15057332", "최신", "단지 단위", '<span class="chip ok">확인 완료</span>'],
+  ["LH · 전국 LH아파트 단지정보 / 마이홈포털 공공임대 단지정보", "data.go.kr/data/15080989 · data.myhome.go.kr", "최신", "단지 단위", '<span class="chip ok">확인 완료</span> 공공임대 보강'],
+  ["한국부동산원 · 공동주택관리정보시스템(K-apt)", "k-apt.go.kr", "최신", "단지 단위", '<span class="chip warn">추가 확인 필요</span> 단지별 배관 교체 이력 공개 범위'],
+  ["기상청 · ASOS / AWS / 단기예보", "data.go.kr/data/15139432 등", "실시간", "관측지점", '<span class="chip ok">확인 완료</span> 한파·최저기온'],
+  ["KOSIS · 주택·가구 현황", "kosis.kr", "최신", "시도·시군구", '<span class="chip ok">확인 완료</span> 표준화 분모'],
+  ["K-water · 국가상수도정보시스템 동파위험 알림지도", "waternow.go.kr", "실시간", "동 단위", '<span class="chip ok">확인 완료</span> 4단계(양호/주의 24h/위험 8h/매우위험 2h)']
+];
+function renderSources(){
+  var tb = $("#srcTable tbody");
+  tb.innerHTML = SOURCES.map(function(r){
+    var link = r[1].indexOf("data.go.kr") >= 0 ? "https://www." + r[1].split(" ")[0] : (r[1].indexOf("k-apt") >= 0 ? "https://www.k-apt.go.kr" : (r[1].indexOf("kosis") >= 0 ? "https://kosis.kr" : (r[1].indexOf("waternow") >= 0 ? "https://www.waternow.go.kr" : "#")));
+    return '<tr><td>' + esc(r[0]) + '</td><td><a href="' + link + '" target="_blank" rel="noopener">' + esc(r[1]) + '</a></td><td>' + esc(r[2]) + '</td><td>' + esc(r[3]) + '</td><td>' + r[4] + '</td></tr>';
+  }).join("");
+}
+
+/* =========================================================
+   CSV 업로드
+   ========================================================= */
+function parseCSV(text){
+  var rows = [], row = [], cur = "", q = false;
+  text = text.replace(/^\uFEFF/, "");
+  for(var i=0;i<text.length;i++){
+    var ch = text[i];
+    if(q){
+      if(ch === '"'){ if(text[i+1] === '"'){ cur += '"'; i++; } else q = false; }
+      else cur += ch;
+    } else {
+      if(ch === '"') q = true;
+      else if(ch === ","){ row.push(cur); cur = ""; }
+      else if(ch === "\n"){ row.push(cur); rows.push(row); row = []; cur = ""; }
+      else if(ch === "\r"){ }
+      else cur += ch;
+    }
+  }
+  if(cur !== "" || row.length){ row.push(cur); rows.push(row); }
+  return rows.filter(function(r){ return r.some(function(c){ return String(c).trim() !== ""; }); });
+}
+function loadCsv(text){
+  var rows = parseCSV(text);
+  if(rows.length < 2){ toast("CSV에 데이터가 없습니다"); return; }
+  var head = rows[0].map(function(h){ return h.trim(); });
+  var idx = {};
+  ["name","dong","year","households","supply","mgmt","type","x","y"].forEach(function(k){ idx[k] = head.indexOf(k); });
+  if(idx.name < 0){ toast("CSV에 name 컬럼이 필요합니다"); return; }
+  var out = [];
+  for(var i=1;i<rows.length;i++){
+    var r = rows[i];
+    var name = (r[idx.name]||"").trim();
+    if(!name) continue;
+    out.push({
+      id:"u" + i,
+      name:name,
+      dong: idx.dong >= 0 ? r[idx.dong] : "주소 미입력",
+      year: idx.year >= 0 ? (+r[idx.year] || 0) : 0,
+      hh: idx.households >= 0 ? (+String(r[idx.households]).replace(/,/g,"") || 0) : 0,
+      supply: idx.supply >= 0 ? (r[idx.supply]||"미확인") : "미확인",
+      mgmt: idx.mgmt >= 0 ? (r[idx.mgmt]||"미확인") : "미확인",
+      type: idx.type >= 0 ? (r[idx.type]||"미확인") : "미확인",
+      pipe:"확인 필요", tank:"확인 필요", meter:"미확인",
+      x: idx.x >= 0 ? (+r[idx.x] || (15 + (i*37 % 70))) : (15 + (i*37 % 70)),
+      y: idx.y >= 0 ? (+r[idx.y] || (15 + (i*53 % 70))) : (15 + (i*53 % 70))
+    });
+  }
+  if(!out.length){ toast("유효한 단지가 없습니다"); return; }
+  COMPLEXES = out;
+  DEMO = false;
+  state.sel = null; state.cmp = state.cmp.filter(function(id){ return false; }); // 이전 비교 초기화
+  $("#demoBadge").textContent = "업로드 데이터 · " + out.length + "개 단지";
+  $("#demoBadge").classList.add("live");
+  $("#detailPanel").innerHTML = "";
+  $("#exploreGrid").classList.add("no-detail");
+  $("#exploreGrid").classList.remove("has-detail");
+  renderList(); drawMarkers(); updateCounts(); renderCompare(); renderCby();
+  toast(out.length + "개 단지로 교체했습니다");
+}
+function initCsv(){
+  $("#csvFile").addEventListener("change", function(e){
+    var f = e.target.files && e.target.files[0]; if(!f) return;
+    var r = new FileReader();
+    r.onload = function(){ loadCsv(String(r.result)); };
+    r.readAsText(f, "UTF-8");
+  });
+  $("#btnDemoCsv").onclick = function(){ $("#csvFile").click(); };
+  $("#btnSampleCsv").onclick = function(){
+    var csv = "name,dong,year,households,supply,mgmt,type,x,y\n" +
+      "예시아파트 1단지,청주시 ○○구,2010,650,직결급수,위탁관리,민간분양,40,40\n" +
+      "예시아파트 2단지,청주시 ○○구,1999,480,고가수조,직영관리,공공임대,60,55\n";
+    var blob = new Blob(["\uFEFF" + csv], {type:"text/csv;charset=utf-8"});
+    var a = document.createElement("a");
+    a.href = URL.createObjectURL(blob); a.download = "water_living_check_sample.csv";
+    document.body.appendChild(a); a.click(); a.remove();
+    toast("CSV 양식이 저장되었습니다");
+  };
+}
+
+/* =========================================================
+   페이지 전환 · 발표 모드
+   ========================================================= */
+function gotoPage(p){
+  $$("#nav button").forEach(function(b){ b.classList.toggle("on", b.getAttribute("data-p") === p); });
+  $$(".page").forEach(function(s){ s.classList.toggle("on", s.id === "p-" + p); });
+  window.scrollTo({top:0, behavior:"smooth"});
+  if(p === "compare") renderCompare();
+}
+function initNav(){
+  $$("#nav button").forEach(function(b){ b.onclick = function(){ gotoPage(b.getAttribute("data-p")); }; });
+  $("#btnFs").onclick = function(){
+    if(!document.fullscreenElement){ if(document.documentElement.requestFullscreen) document.documentElement.requestFullscreen(); else toast("전체화면을 지원하지 않는 브라우저입니다"); }
+    else if(document.exitFullscreen) document.exitFullscreen();
+  };
+  $("#btnFavList").onclick = function(){ state.favOnly = !state.favOnly; this.classList.toggle("on", state.favOnly); renderList(); };
+  $("#btnCmpJump").onclick = function(){ gotoPage("compare"); };
+  $("#btnPrintCmp").onclick = function(){ window.print(); };
+  $("#btnClearCmp").onclick = function(){ state.cmp = []; save("wlc2_cmp", state.cmp); updateCounts(); renderCompare(); renderList(); if(state.sel) renderDetail(state.sel); toast("비교함을 비웠습니다"); };
+  $("#onlyDiff").onchange = function(){ var t = $("#cmpTable"); if(t) t.classList.toggle("onlydiff", this.checked); };
+  document.addEventListener("keydown", function(e){
+    var t = e.target; var typing = t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.tagName === "SELECT");
+    if(typing) return;
+    if(e.key.toLowerCase() === "f"){ $("#btnFs").click(); }
+    if(e.key === "1") gotoPage("explore");
+    if(e.key === "2") gotoPage("region");
+    if(e.key === "3") gotoPage("compare");
+    if(e.key === "4") gotoPage("policy");
+    if(e.key === "5") gotoPage("source");
+  });
+}
+
+/* =========================================================
+   초기화
+   ========================================================= */
+function initFilters(){
+  function bindSel(id, key){ $("#" + id).addEventListener("change", function(){ state[key] = this.value; renderList(); }); }
+  bindSel("fSido","sido"); bindSel("fYear","year"); bindSel("fSupply","supply"); bindSel("fHH","hh"); bindSel("fMgmt","mgmt"); bindSel("fType","type");
+  $("#fReset").onclick = resetFilters;
+}
+
+renderSidoOptions();
+initFilters();
+initNav();
+initSearch();
+initMap();
+initLayers();
+initKrEvents();
+initRegion();
+renderCompare();
+initPolicy();
+renderSources();
+initCsv();
+updateCounts();
+renderList();
+renderKrAll();
+setMapView("cj");
+resetView();
+})();
+</script>
+</body>
+</html>
