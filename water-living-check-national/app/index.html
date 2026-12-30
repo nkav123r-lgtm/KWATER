@@ -115,7 +115,10 @@ h2{font-size:19px;margin:0 0 4px;color:var(--navy);letter-spacing:-.2px}
 .cl text{fill:#fff;font-weight:800;text-anchor:middle;pointer-events:none}
 .cl.on circle{fill:#0B2545;stroke:#FBBF24;stroke-width:3}
 .maplabel{fill:#4B6A88;font-weight:700;pointer-events:none}
-.maplegend{position:absolute;right:12px;top:98px;background:rgba(255,255,255,.94);border:1px solid var(--line);border-radius:12px;padding:8px 11px;font-size:11px;line-height:1.5;color:var(--gray);box-shadow:var(--sh);width:250px}
+.maplegend{position:absolute;right:12px;top:98px;background:rgba(255,255,255,.94);border:1px solid var(--line);border-radius:12px;padding:8px 11px;font-size:11px;line-height:1.5;color:var(--gray);box-shadow:var(--sh);width:250px;display:none}
+.maplegend.show{display:block}
+.maptools button.mhelp{border-radius:50%;color:var(--ocean);border-color:#A9D2F0;background:var(--sky)}
+.maptools button.mhelp.on{background:var(--ocean);border-color:var(--ocean);color:#fff}
 @media (max-width:1180px){.maplegend{width:215px;font-size:10.5px}}
 .legend-scale{display:flex;align-items:center;gap:5px;margin-top:5px}
 .legend-scale i{width:18px;height:9px;border-radius:2px;display:inline-block}
@@ -515,9 +518,10 @@ footer .inner{max-width:1920px;margin:0 auto;display:flex;gap:14px;flex-wrap:wra
         </div>
         <div class="maptools">
           <span class="hint">휠 확대 · 드래그 이동</span>
-          <button id="mIn" title="확대">＋</button>
-          <button id="mOut" title="축소">－</button>
-          <button id="mReset" title="전국 보기">⟲</button>
+          <button id="mIn" title="확대" aria-label="확대">＋</button>
+          <button id="mOut" title="축소" aria-label="축소">－</button>
+          <button id="mReset" title="전국 보기" aria-label="전국 보기">⟲</button>
+          <button id="mLegend" class="mhelp" title="지도 범례 보기" aria-label="지도 범례 보기" aria-expanded="false">?</button>
         </div>
       </div>
       <svg id="map" viewBox="0 0 5290 5524" preserveAspectRatio="xMidYMid meet" role="img" aria-label="대한민국 시군구 경계 지도">
@@ -1026,6 +1030,12 @@ mapEl.addEventListener("wheel", function(e){
 $("#mIn").onclick = function(){ var c = centerView(); zoomAt(1.5, c[0], c[1]); };
 $("#mOut").onclick = function(){ var c = centerView(); zoomAt(1/1.5, c[0], c[1]); };
 $("#mReset").onclick = function(){ view = {s:1, tx:0, ty:0}; applyView(); };
+$("#mLegend").onclick = function(){
+  var on = $("#legend").classList.toggle("show");
+  this.classList.toggle("on", on);
+  this.setAttribute("aria-expanded", on ? "true" : "false");
+  this.title = on ? "지도 범례 숨기기" : "지도 범례 보기";
+};
 function centerView(){ return [(VW/2 - view.tx) / view.s, (VH/2 - view.ty) / view.s]; }
 
 function refreshMap(){ if(state.layer === "count") applyLayer(); drawMarkers(); }
