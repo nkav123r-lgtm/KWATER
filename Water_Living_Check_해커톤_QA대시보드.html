@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Water Living Check — 해커톤 Q&A · 목적 대시보드</title>
+<style>
+:root{
+  --navy:#0b2545; --navy2:#13315c; --blue:#2a7fc4; --aqua:#17a2b8; --sky:#e8f4fb;
+  --ink:#12202f; --muted:#5b6b7c; --line:#c9d6e3; --line2:#e3ecf4; --bg:#eef3f8;
+  --white:#fff; --red:#b03a2e; --green:#1e8449; --amber:#b06a00;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:"Malgun Gothic","맑은 고딕","Apple SD Gothic Neo","NanumGothic",sans-serif}
+a{color:inherit}
+.wrap{max-width:1240px;margin:0 auto;padding:22px 22px 60px}
+header.top{background:linear-gradient(135deg,var(--navy) 0%,#123a63 55%,#1c5a86 100%);color:#fff;border-radius:16px;padding:26px 30px 22px;box-shadow:0 8px 26px rgba(11,37,69,.22)}
+header.top .eyebrow{font-size:11px;letter-spacing:2px;color:#8fd0f0;font-weight:800}
+header.top h1{margin:6px 0 4px;font-size:30px;letter-spacing:-.3px}
+header.top p.sub{margin:0;color:#c4dcee;font-size:13.5px}
+header.top .disc{margin-top:12px;font-size:11px;color:#9fbdd4;border-top:1px solid rgba(255,255,255,.18);padding-top:8px}
+
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:16px 0 14px}
+.kpi{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px 16px;display:flex;flex-direction:column;gap:2px}
+.kpi b{font-size:26px;color:var(--blue);line-height:1.1}
+.kpi span{font-size:12px;color:var(--muted)}
+.kpi small{font-size:10.5px;color:#95a5b5}
+
+nav.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 14px}
+nav.tabs button{border:1px solid var(--line);background:#fff;color:var(--navy);font-weight:800;font-size:13.5px;padding:10px 16px;border-radius:10px;cursor:pointer}
+nav.tabs button.on{background:var(--navy);color:#fff;border-color:var(--navy)}
+nav.tabs button .cnt{font-size:11px;opacity:.7;margin-left:6px}
+
+section.tab{display:none}
+section.tab.on{display:block}
+
+.panel{background:#fff;border:1px solid var(--line);border-radius:14px;padding:18px 20px;margin-bottom:14px}
+.panel h2{font-size:16px;color:var(--navy);margin:0 0 10px}
+.panel .hint{font-size:12px;color:var(--muted);margin:0 0 12px}
+
+.tools{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+.tools input[type=search]{flex:1 1 260px;min-width:220px;border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:14px;font-family:inherit}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{border:1px solid var(--line);background:#fff;color:var(--navy2);border-radius:99px;padding:6px 12px;font-size:12px;font-weight:700;cursor:pointer}
+.chip.on{background:var(--sky);border-color:var(--blue);color:var(--navy)}
+
+.qa{border:1px solid var(--line);border-radius:12px;margin:0 0 10px;background:#fbfdff;overflow:hidden}
+.qa .qhead{display:flex;gap:10px;align-items:center;width:100%;text-align:left;border:0;background:none;padding:13px 16px;cursor:pointer;font-family:inherit}
+.qa .cat{flex:0 0 auto;font-size:10.5px;font-weight:800;padding:3px 9px;border-radius:99px;background:var(--sky);color:var(--navy2);border:1px solid #b8d8ec}
+.qa .qtext{flex:1;font-size:14.5px;font-weight:800;color:var(--navy);line-height:1.4}
+.qa .chev{flex:0 0 auto;color:var(--blue);font-weight:900;transition:transform .15s}
+.qa.open .chev{transform:rotate(180deg)}
+.qa .body{display:none;padding:2px 16px 16px;border-top:1px dashed var(--line2)}
+.qa.open .body{display:block}
+.qa .lbl{font-size:11px;font-weight:800;color:var(--blue);letter-spacing:.5px;margin:12px 0 4px}
+.qa .answer{font-size:14px;line-height:1.7;color:var(--ink);background:#fff;border:1px solid var(--line2);border-radius:10px;padding:12px 14px}
+.qa .meta{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+.qa .meta div{border:1px solid var(--line2);border-radius:10px;padding:10px 12px;background:#fff;font-size:12.5px;line-height:1.6}
+.qa .meta .k{font-size:10.5px;font-weight:800;letter-spacing:.5px;margin-bottom:3px}
+.qa .meta .k.fact{color:var(--green)}
+.qa .meta .k.avoid{color:var(--red)}
+.qa .meta .avoidtext{color:var(--red);font-weight:700}
+.qa .copy{margin-top:10px;border:1px solid var(--blue);background:#fff;color:var(--blue);font-weight:800;font-size:12px;border-radius:8px;padding:6px 12px;cursor:pointer}
+.qa .copy:hover{background:var(--sky)}
+
+.grid-org{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.org{border:1px solid var(--line);border-radius:12px;padding:14px;background:#fbfdff}
+.org .tag{font-size:10.5px;font-weight:800;color:var(--blue);letter-spacing:.5px}
+.org .name{font-size:15px;font-weight:800;color:var(--navy);margin:4px 0 6px}
+.org .role{font-size:12.5px;color:var(--muted);line-height:1.55}
+.org.lead{background:linear-gradient(180deg,#f2f9fd,#e3f1fa);border-color:var(--blue)}
+.flowline{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:14px;font-size:12.5px;color:var(--muted)}
+.flowline .pill{border:1px solid var(--line);border-radius:99px;padding:5px 12px;background:#fff;font-weight:700;color:var(--navy2)}
+.flowline .arr{color:var(--blue);font-weight:800}
+
+.purposes{display:grid;grid-template-columns:repeat(5,1fr);gap:12px}
+.purpose{border:1px solid var(--line);border-radius:12px;padding:14px;background:#fbfdff;display:flex;flex-direction:column}
+.purpose .no{font-size:11px;font-weight:900;color:#fff;background:var(--blue);border-radius:99px;width:24px;height:24px;display:flex;align-items:center;justify-content:center;margin-bottom:8px}
+.purpose .h{font-size:14px;font-weight:800;color:var(--navy);line-height:1.35;margin-bottom:6px}
+.purpose .d{font-size:12px;color:var(--muted);line-height:1.55}
+.purpose.top1{background:linear-gradient(180deg,#f2f9fd,#e3f1fa);border-color:var(--blue)}
+
+.oneline{margin-top:14px;border:1px solid var(--blue);background:var(--sky);border-radius:12px;padding:14px 16px}
+.oneline .k{font-size:11px;font-weight:800;color:var(--blue);letter-spacing:.5px;margin-bottom:4px}
+.oneline .t{font-size:16px;font-weight:800;color:var(--navy);line-height:1.5}
+
+.steps{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.step{border:1px solid var(--line);border-radius:12px;padding:14px;background:#fbfdff}
+.step .no{font-size:11px;font-weight:900;color:#fff;background:var(--navy);border-radius:6px;display:inline-block;padding:2px 8px;margin-bottom:8px}
+.step .h{font-size:15px;font-weight:800;color:var(--navy);margin-bottom:4px}
+.step p{font-size:12.5px;color:var(--muted);margin:0;line-height:1.55}
+.lines{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px}
+.linecard{border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:#fff;font-size:13px;line-height:1.6}
+.linecard .k{font-size:10.5px;font-weight:800;letter-spacing:.5px;margin-bottom:4px}
+.linecard.good .k{color:var(--green)}
+.linecard.bad .k{color:var(--red)}
+.linecard.bad{background:#fdf5f4;border-color:#eccbc6}
+.badlist{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.badlist span{font-size:12px;font-weight:700;color:var(--red);background:#fbeae7;border:1px solid #efc9c3;border-radius:99px;padding:4px 10px}
+
+footer.foot{margin-top:16px;font-size:11px;color:#8496a8;text-align:center;line-height:1.6}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(20px);background:var(--navy);color:#fff;padding:10px 16px;border-radius:10px;font-size:13px;opacity:0;transition:.2s;pointer-events:none;z-index:50}
+.toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
+
+@media (max-width:900px){
+  .kpis{grid-template-columns:repeat(2,1fr)}
+  .grid-org{grid-template-columns:repeat(2,1fr)}
+  .purposes{grid-template-columns:repeat(2,1fr)}
+  .steps{grid-template-columns:repeat(2,1fr)}
+  .qa .meta,.lines{grid-template-columns:1fr}
+}
+@media print{
+  body{background:#fff}
+  .wrap{max-width:none;padding:0}
+  nav.tabs,.tools,.qa .copy,.toast{display:none}
+  section.tab{display:block !important}
+  .panel,.qa,.org,.purpose,.step{break-inside:avoid}
+  .qa .body{display:block !important}
+  header.top{box-shadow:none}
+}
+@page{size:A4 portrait;margin:12mm}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="top">
+    <div class="eyebrow">K-water 청년인턴 해커톤 · 심사 대응 대시보드</div>
+    <h1>Water Living Check — Q&amp;A · 추진 목적</h1>
+    <p class="sub">이사 전 공동주택 물관리 정보 조회 서비스 · 발표 중 질문이 나오면 해당 탭에서 한 줄 답변을 바로 찾습니다</p>
+    <div class="disc">공개자료 기반 개인 기획 시안이며 K-water의 공식 서비스 또는 확정된 사업이 아님. 수치·표현 중 출처가 없는 것은 가정·제안.</div>
+  </header>
+
+  <div class="kpis">
+    <div class="kpi"><b id="k1">12</b><span>예상 질문</span><small>카테고리 검색·펼침</small></div>
+    <div class="kpi"><b id="k2">7</b><span>협업 기관</span><small>역할 분담 한눈에</small></div>
+    <div class="kpi"><b>5</b><span>K-water 추진 목적</span><small>우선순위 순</small></div>
+    <div class="kpi"><b>4</b><span>답변 운영 원칙</span><small>인정→구분→근거→다음 단계</small></div>
+  </div>
+
+  <nav class="tabs" id="tabs">
+    <button data-tab="qa" class="on">Q&amp;A 대응<span class="cnt">12</span></button>
+    <button data-tab="org">기관 역할<span class="cnt">7</span></button>
+    <button data-tab="purpose">K-water 목적<span class="cnt">5</span></button>
+    <button data-tab="rule">답변 원칙 · 금지 표현</button>
+  </nav>
+
+  <!-- ================= Q&A ================= -->
+  <section class="tab on" id="tab-qa">
+    <div class="panel">
+      <h2>예상 질문 · 30초 답변</h2>
+      <p class="hint">질문을 클릭하면 <b>답변 · 근거 · 하지 말 것</b>이 펼쳐집니다. 검색하거나 카테고리로 좁힐 수 있습니다.</p>
+      <div class="tools">
+        <input type="search" id="qsearch" placeholder="질문·답변 검색 (예: 부동산, 협업, 수질, 권한)">
+        <div class="chips" id="chips"></div>
+      </div>
+      <div id="qalist"></div>
+    </div>
+  </section>
+
+  <!-- ================= ORGANIZATIONS ================= -->
+  <section class="tab" id="tab-org">
+    <div class="panel">
+      <h2>기관 역할 분담 — "여러 기관이 연관되는데 협업 되나?"에 대한 답</h2>
+      <p class="hint">K-water는 시설을 직접 관리하지 않고 <b>물 데이터를 단지코드에 연결하는 정보 연계 플랫폼</b>. 나머지는 데이터 주인과 역할이 분리되어 있다.</p>
+      <div class="grid-org" id="orglist"></div>
+      <div class="flowline">
+        <span class="pill">2단계 이전(협약 불필요): 공공데이터포털에 이미 개방된 API·파일</span>
+        <span class="arr">→</span>
+        <span class="pill">확인 필요: K-apt 단지별 배관·점검 이력 공개 범위</span>
+        <span class="arr">→</span>
+        <span class="pill">협의 필요: 공개 범위·정정 절차·정보공개 영향평가</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= PURPOSE ================= -->
+  <section class="tab" id="tab-purpose">
+    <div class="panel">
+      <h2>K-water 입장에서 이 기획안이 실행되어야 하는 목적</h2>
+      <p class="hint">부동산 평가가 아니라, 이미 보유한 물 데이터를 국민이 이사 전에 쓸 수 있게 만드는 것.</p>
+      <div class="purposes" id="purposelist"></div>
+      <div class="oneline">
+        <div class="k">한 문장 (심사·질의응답 서두)</div>
+        <div class="t">"K-water의 목적은 부동산 평가가 아니라, 이미 보유한 물 데이터를 국민이 이사 전에 쓸 수 있게 만들어 물 서비스의 정보 공백을 줄이는 것입니다."</div>
+      </div>
+      <div class="oneline" style="margin-top:10px;background:#fff;border-color:var(--line)">
+        <div class="k">마무리 한 문장</div>
+        <div class="t">"K-water는 이미 물 데이터를 갖고 있습니다. 이 제안은 그 데이터를 국민이 이사 전에 확인할 수 있게 연결하는 작은 첫걸음이고, 1단계는 공개데이터만으로 지금 시작할 수 있습니다."</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= RULES ================= -->
+  <section class="tab" id="tab-rule">
+    <div class="panel">
+      <h2>답변 운영 원칙</h2>
+      <div class="steps">
+        <div class="step"><div class="no">STEP 1</div><div class="h">인정</div><p>"맞습니다 / 그 우려가 타당합니다"</p></div>
+        <div class="step"><div class="no">STEP 2</div><div class="h">구분</div><p>우리가 하는 것 / 하지 않는 것 (직접 관리 아님, 가격 평가 아님)</p></div>
+        <div class="step"><div class="no">STEP 3</div><div class="h">근거</div><p>우리가 확인한 사실(출처 있는 것)만 말한다</p></div>
+        <div class="step"><div class="no">STEP 4</div><div class="h">다음 단계</div><p>"○○ 단계에서 확인하겠습니다"</p></div>
+      </div>
+      <div class="lines">
+        <div class="linecard good">
+          <div class="k">모르는 질문이 나오면 — 만능 문장</div>
+          "그 부분은 현재 자료로는 <b>확인 전</b>입니다. 확인 항목으로 넣어 두었고, 시범 전에 확인하겠습니다."<br>
+          "이건 K-water가 <b>하지 않는 일</b>을 먼저 말씀드리겠습니다. 시설은 직접 관리하지 않고, 가격은 평가하지 않습니다."<br>
+          "혹시 어떤 부분이 가장 우려되시는지 여쭤봐도 될까요?"
+        </div>
+        <div class="linecard bad">
+          <div class="k">금지 표현</div>
+          <div class="badlist">
+            <span>국내 최초</span><span>완벽하게 막을 수 있습니다</span><span>K-water가 직접 관리합니다</span>
+            <span>예측 정확도 ○%</span><span>집값에 영향 없습니다</span><span>다른 기관도 협조할 것입니다</span>
+          </div>
+          <div style="margin-top:8px;font-size:12.5px;color:var(--muted)">대신: "최초가 아니라 비어 있는 지점", "확인 전", "출처가 있는 사실만"</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <footer class="foot">
+    Water Living Check · K-water 청년인턴 해커톤 대응 자료 · 공개자료 기반 개인 기획 시안(공식 서비스·확정 사업 아님)
+  </footer>
+</div>
+
+<div class="toast" id="toast">복사되었습니다</div>
+
+<script>
+(function(){
+  /* ---------- 데이터 ---------- */
+  var QA = [
+    {cat:"협업", q:"여러 공기업·기관이 연관되는데 협업이 실제로 되나? 왜 K-water가 주도하나?",
+     a:"맞습니다. 이 서비스는 K-water 단독으로 완성되지 않습니다. 단지 기본정보는 국토부, 관리정보는 한국부동산원 K-apt, 공공임대는 LH·지방공사, 지역 시설은 지자체 몫입니다. K-water는 국가상수도정보시스템을 운영하면서 단수·동파·수질·관로 데이터를 이미 갖고 있어서, 물 데이터를 단지코드에 연결하는 역할을 맡는 것이 자연스럽습니다. 실행도 나눠서 1단계는 공개된 API·파일만으로 시범을 만들고, 협약이 필요한 부분은 그다음에 협의하는 단계적 방식을 제안합니다.",
+     fact:"국토부·한국부동산원·LH 데이터는 공공데이터포털에 이미 개방 → 협약 없이 1단계 가능. K-apt 단지별 배관·점검 이력 공개 범위는 1단계 현업 확인 항목.",
+     avoid:"5개 기관과 MOU를 맺겠습니다 · K-water가 데이터를 다 모읍니다 · 다른 기관도 당연히 협조할 겁니다"},
+    {cat:"부동산", q:"부동산 시장에 영향을 줄 수 있지 않나? 집값이 떨어지면 누가 책임지나?",
+     a:"우려가 타당합니다. 그래서 이 서비스는 평가가 아니라 확인된 사실만 다룹니다. 기본은 비공개이고, 공개되는 건 시군구·동 단위 통계뿐입니다. 단지명이 붙는 상세 정보는 권한자만 보고, 점수·등급·순위는 시민 화면에 내보내지 않습니다. 오류가 있으면 관리주체가 이의를 제기해 14일 내 정정하고, 공표 전 관리주체 사실확인을 거칩니다. 시범 전 정보공개 영향평가를 해서 영향이 크면 범위를 더 줄입니다.",
+     fact:"K-apt는 이미 관리비·공사·점검 정보를 단지별 공개 중. 부동산 가격 영향 정량 검증 자료는 없음 → 영향평가를 전제로 한 시범 단계 제안.",
+     avoid:"집값에 영향 없습니다 · 책임은 관리주체에 있습니다 · 낙인효과는 생기지 않습니다"},
+    {cat:"포지셔닝", q:"K-water가 왜 해야 하나? 민간 부동산 앱이 하면 되지 않나?",
+     a:"K-water는 이미 워터나우, 동파위험 지도, 스마트미터를 운영하고 있어서 새로 만드는 것이 아니라 기존 인프라를 '이사'라는 생활 접점으로 확장하는 것입니다. 필요한 데이터는 K-water·국토부·K-apt에 공공데이터로 있고, 이를 중립적으로 연결하고 정정 절차를 책임지는 역할은 공공기관이 더 적합합니다. 민간 앱은 가격·거래 중심이라 물 정보는 비어 있습니다. 대체가 아니라 보완입니다.",
+     fact:"기존 서비스: 동파위험 알림지도(동 단위 4단계, IoT 실측+가상센서), 세대 푸시알림(22개 사업장 센서 설치 수용가, 2022).",
+     avoid:"민간은 못 합니다 · 우리가 국내 최초입니다"},
+    {cat:"포지셔닝", q:"부동산 앱과 뭐가 다른가?",
+     a:"민간 앱은 가격·거래·면적 중심입니다. 저희는 확인된 수도시설 사실(연식·급수방식·공개된 이력)과 지역 단수·동파·수질 통계만 보여주고, 가격 평가 기능은 넣지 않습니다. 부동산 가격 평가 서비스가 아니라 공공 물관리 정보 서비스입니다.",
+     fact:"부동산 가격·시세 예측 미제공, '가격 판단에 사용 금지' 고지.",
+     avoid:"가격까지 예측해 드립니다"},
+    {cat:"포지셔닝", q:"공공임대(LH)만 대상인가?",
+     a:"아닙니다. 기본 단위는 아파트 단지 전체입니다. 민간 분양·LH·SH·GH 공공임대·혼합·매입임대를 모두 포함하고, LH·공공임대는 우선순위가 아니라 데이터 보강과 협의가 수월한 유형으로만 활용합니다.",
+     fact:"마스터 키 = 국토부 공동주택 단지코드, 보조 키 = PNU·도로명주소.",
+     avoid:"LH 먼저 하고 민간은 나중에"},
+    {cat:"데이터", q:"단지별 배관 교체·점검 이력이 실제로 있나?",
+     a:"아직 확인 전입니다. K-apt 공개 범위를 1단계에서 확인하고, 없으면 '미확인 / 관리사무소 확인 필요'로 표시합니다. 확인 없이 추정하지 않습니다.",
+     fact:"K-apt 관리·공사·점검 정보 존재는 확인, 단지별 배관 교체 이력 항목은 확인 전.",
+     avoid:"이력이 있습니다 · 추정해서 채워 넣겠습니다"},
+    {cat:"제도", q:"K-water에 민간 아파트 관리 권한이 없는데?",
+     a:"맞습니다. K-water는 단지 내부 시설을 직접 관리하지 않습니다. 이 사업은 정보 연계 플랫폼 사업으로, 위험도 분석과 행정 지원 가능 여부를 분리해 표시합니다. 비용 지원은 법령·조례·예산·협약을 확인한 뒤 검토할 제안으로만 둡니다.",
+     fact:"공동주택관리법 제63조, 지자체 수도조례, 수탁협약 범위는 확인 후 인용.",
+     avoid:"K-water가 직접 교체합니다"},
+    {cat:"제도", q:"개인정보 문제는?",
+     a:"세대·호수·개별 사용량은 수집하지 않습니다. 단지 단위 집계만 다루고, 소규모 단지는 통계를 비공개합니다. 시민 화면에는 지역 통계만, 단지명 상세는 권한자만 봅니다.",
+     fact:"개인정보 영향 최소화: 세대 단위 정보 미수집, 소규모 단지 비공개.",
+     avoid:"세대별 사용량도 볼 수 있습니다"},
+    {cat:"데이터", q:"수질을 단지별로 보여줄 수 있나?",
+     a:"지금 공개 데이터로는 지역(정수장·수도꼭지 검사) 단위까지만 가능합니다. 단지 내부 배관·저수조 상태는 반영되지 않아 단지 수질이라고 표시하면 과장입니다. 단지 화면에는 '이 지역의 수질검사 결과'와 수돗물 안심확인제 신청 안내로 연결합니다.",
+     fact:"K-water 상수도법정수질정보(15090339), 수도꼭지 검사(15093931), 표준수질(15013114). 정수장–급수구역–단지 매핑은 미확인.",
+     avoid:"이 단지의 수질입니다"},
+    {cat:"사업성", q:"예산·수익성은?",
+     a:"기존 국가상수도정보시스템·공공데이터를 활용하는 연계형이라 신규 시스템 구축보다 비용이 작습니다. 시범 규모(단지 수·기간)가 정해지면 산정하겠습니다. 지금은 금액을 제시하지 않는 게 맞다고 봅니다. 수익사업이 아니라 공적 서비스 관점입니다.",
+     fact:"추진 근거: 기존 인프라 확장, 수탁 지자체 서비스 차별화, 공공데이터 개방 기조.",
+     avoid:"예산 ○억 원이면 됩니다 · 수익이 납니다"},
+    {cat:"사업성", q:"실현 가능한 아이디어인가? 해커톤 아이디어 아닌가?",
+     a:"세 가지로 나눠서 봅니다. 지금 가능한 것(공개데이터 대시보드), 확인이 필요한 것(단지코드 매칭, K-apt 이력), 협의가 필요한 것(공개 범위·협약). 1단계는 공개데이터만으로 지금 바로 가능합니다.",
+     fact:"1단계 산출물: 데이터 인벤토리, 지역 분석, 시범안 — 공개데이터만으로 가능.",
+     avoid:"전부 바로 됩니다"},
+    {cat:"성과", q:"성과는 어떻게 측정하나? 국내 최초인가?",
+     a:"성과는 정보 조회 커버리지, 데이터 확보율, 입주 전 확인행동률 등으로 측정하되 가정과 실측을 분리합니다. 국내 최초라고는 단정하지 않습니다. 기존 서비스 조사에서 비어 있는 지점만 제시합니다.",
+     fact:"워터나우(동 단위 위험지도·세대 알림), K-apt, 실거래가, 지자체, 안심확인제 조사 완료 → 공백: 단지 단위 통합 조회·이사 전 관점·정책 지원.",
+     avoid:"국내 최초입니다 · 기존 서비스가 전혀 없습니다"}
+  ];
+
+  var ORGS = [
+    {tag:"LEAD", name:"K-water", role:"국가상수도정보시스템(waternow)·동파위험 지도·스마트미터 운영. 단수·동파·수질·관로 데이터를 단지코드에 연결하는 정보 연계 플랫폼", lead:true},
+    {tag:"DATA", name:"국토교통부 · 마이홈포털", role:"공동주택 단지 기본정보(단지코드·연식·세대수·급수방식·난방방식), 공공임대 단지정보"},
+    {tag:"DATA", name:"한국부동산원 · K-apt", role:"단지 관리·공사·점검·관리비 정보 (배관 교체 이력 공개 범위는 확인 필요)"},
+    {tag:"DATA", name:"LH · 지방공사(SH·GH)", role:"공공임대 단지 기본정보 보강(기관명·PNU·건물형태·난방방식·준공일). 우선순위가 아닌 보강용"},
+    {tag:"LOCAL", name:"지자체 상수도사업본부", role:"소관 시설·지원사업·민원·수돗물 안심확인제 접수"},
+    {tag:"POLICY", name:"기후에너지환경부", role:"수돗물 수질 기준·정책, 수돗물 안심확인제 주관"},
+    {tag:"DATA", name:"기상청 · KOSIS", role:"최저기온·한파일수, 주택·가구 수(표준화 분모)"}
+  ];
+
+  var PURPOSES = [
+    {h:"공적 임무 — 물 정보 비대칭 해소", d:"waternow 운영자로서 국민이 물에 대해 겪는 정보 격차를 줄이는 것", top:true},
+    {h:"기존 인프라의 활용·확장", d:"새 시스템 구축이 아니라 동파위험 지도·스마트미터·지역 통계를 '이사' 접점으로 확장. 저비용·저리스크"},
+    {h:"수탁운영 경쟁력", d:"수탁 지자체에 차별화된 시민 서비스 제공 → 수탁 확대·유지 논거"},
+    {h:"데이터 축적 · 예산 근거", d:"단지 단위 수요·노후 데이터 확보 → 노후관 우선순위·동파 예보 고도화·예산 배분"},
+    {h:"정책 · 공공성", d:"디지털플랫폼정부·공공데이터 개방 부합, 취약계층·소규모 단지 물 복지"}
+  ];
+
+  /* ---------- 렌더 ---------- */
+  var qlist = document.getElementById('qalist');
+  var chips = document.getElementById('chips');
+  var activeCat = '전체', kw = '';
+
+  function cats(){ var s = {}; QA.forEach(function(x){ s[x.cat]=(s[x.cat]||0)+1 }); return s; }
+  function renderChips(){
+    var c = cats(); var html = '<button class="chip'+(activeCat==='전체'?' on':'')+'" data-cat="전체">전체 '+QA.length+'</button>';
+    Object.keys(c).forEach(function(k){ html += '<button class="chip'+(activeCat===k?' on':'')+'" data-cat="'+k+'">'+k+' '+c[k]+'</button>'; });
+    chips.innerHTML = html;
+    [].slice.call(chips.querySelectorAll('.chip')).forEach(function(b){
+      b.onclick = function(){ activeCat = b.getAttribute('data-cat'); renderChips(); renderQA(); };
+    });
+  }
+  function esc(s){ return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+
+  function renderQA(){
+    var out = '', n = 0;
+    QA.forEach(function(x, i){
+      if(activeCat!=='전체' && x.cat!==activeCat) return;
+      if(kw){ var hay = (x.q+' '+x.a+' '+x.fact+' '+x.cat).toLowerCase(); if(hay.indexOf(kw)<0) return; }
+      n++;
+      out += '<article class="qa" data-i="'+i+'">'
+        + '<button class="qhead" type="button"><span class="cat">'+esc(x.cat)+'</span><span class="qtext">Q. '+esc(x.q)+'</span><span class="chev">▾</span></button>'
+        + '<div class="body">'
+        + '  <div class="lbl">30초 답변</div><div class="answer">'+esc(x.a)+'</div>'
+        + '  <div class="meta">'
+        + '    <div><div class="k fact">근거 · 확인된 사실</div>'+esc(x.fact)+'</div>'
+        + '    <div><div class="k avoid">하지 말 것</div><div class="avoidtext">'+esc(x.avoid)+'</div></div>'
+        + '  </div>'
+        + '  <button class="copy" type="button">답변 복사</button>'
+        + '</div></article>';
+    });
+    if(!n) out = '<div class="panel" style="text-align:center;color:var(--muted)">검색 결과가 없습니다. 다른 키워드로 검색해 보세요.</div>';
+    qlist.innerHTML = out;
+    [].slice.call(qlist.querySelectorAll('.qhead')).forEach(function(h){
+      h.onclick = function(){ h.parentNode.classList.toggle('open'); };
+    });
+    [].slice.call(qlist.querySelectorAll('.copy')).forEach(function(b){
+      b.onclick = function(e){
+        e.stopPropagation();
+        var art = b.closest('.qa'); var idx = +art.getAttribute('data-i');
+        var txt = 'Q. ' + QA[idx].q + '\n' + QA[idx].a;
+        if(navigator.clipboard && navigator.clipboard.writeText){ navigator.clipboard.writeText(txt).then(function(){ toast(); }); }
+        else { var t=document.createElement('textarea'); t.value=txt; document.body.appendChild(t); t.select(); document.execCommand('copy'); t.remove(); toast(); }
+      };
+    });
+  }
+  function toast(){ var t=document.getElementById('toast'); t.classList.add('on'); setTimeout(function(){ t.classList.remove('on'); }, 1400); }
+
+  function renderOrgs(){
+    var h='';
+    ORGS.forEach(function(o){
+      h += '<div class="org'+(o.lead?' lead':'')+'"><div class="tag">'+esc(o.tag)+'</div><div class="name">'+esc(o.name)+'</div><div class="role">'+esc(o.role)+'</div></div>';
+    });
+    document.getElementById('orglist').innerHTML = h;
+  }
+  function renderPurposes(){
+    var h='';
+    PURPOSES.forEach(function(p, i){
+      h += '<div class="purpose'+(p.top?' top1':'')+'"><div class="no">'+(i+1)+'</div><div class="h">'+esc(p.h)+'</div><div class="d">'+esc(p.d)+'</div></div>';
+    });
+    document.getElementById('purposelist').innerHTML = h;
+  }
+
+  /* ---------- 탭 ---------- */
+  [].slice.call(document.querySelectorAll('#tabs button')).forEach(function(b){
+    b.onclick = function(){
+      [].slice.call(document.querySelectorAll('#tabs button')).forEach(function(x){ x.classList.remove('on'); });
+      b.classList.add('on');
+      var id = b.getAttribute('data-tab');
+      [].slice.call(document.querySelectorAll('section.tab')).forEach(function(s){ s.classList.toggle('on', s.id==='tab-'+id); });
+      window.scrollTo({top:0, behavior:'smooth'});
+    };
+  });
+
+  /* ---------- 검색 ---------- */
+  var qs = document.getElementById('qsearch');
+  qs.addEventListener('input', function(){ kw = qs.value.trim().toLowerCase(); renderQA(); });
+
+  renderChips(); renderQA(); renderOrgs(); renderPurposes();
+})();
+</script>
+</body>
+</html>
