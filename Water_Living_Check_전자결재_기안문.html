@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>K-water 전자결재 기안문 — Water Living Check</title>
+<style>
+  :root{--navy:#0b2545;--navy2:#13315c;--line:#8aa0b8;--gray:#5b6b7c;--bg:#f4f6f9;}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);font-family:"Malgun Gothic","맑은 고딕","NanumGothic",sans-serif;color:#111;font-size:13px;line-height:1.65}
+  .toolbar{position:sticky;top:0;background:var(--navy);color:#fff;padding:10px 18px;display:flex;gap:10px;align-items:center;justify-content:space-between;font-size:12px}
+  .toolbar button{background:#fff;color:var(--navy);border:0;border-radius:4px;padding:6px 12px;font-weight:700;cursor:pointer}
+  .toolbar button:hover{background:#dbe9f7}
+  .page{background:#fff;max-width:820px;margin:18px auto;padding:34px 42px 46px;box-shadow:0 2px 10px rgba(0,0,0,.08);border:1px solid #d6dee7}
+  .top{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:2px solid var(--navy);padding-bottom:8px;margin-bottom:12px}
+  .logo{font-weight:800;color:var(--navy);font-size:15px;letter-spacing:.5px}
+  .logo small{font-weight:500;color:var(--gray);font-size:10px;margin-left:4px}
+  .doc-type{font-size:12px;color:var(--gray)}
+  h1{text-align:center;font-size:26px;letter-spacing:12px;margin:22px 0 6px;color:var(--navy);font-weight:800}
+  .subtitle{text-align:center;color:var(--gray);font-size:11px;margin-bottom:20px}
+  table{width:100%;border-collapse:collapse;margin:8px 0 16px;font-size:12px}
+  th,td{border:1px solid var(--line);padding:6px 8px;vertical-align:top;text-align:left}
+  th{background:#eef3f9;color:var(--navy);font-weight:700;white-space:nowrap}
+  td.c,th.c{text-align:center}
+  .meta th{width:110px}
+  .sign{width:100%;border-collapse:collapse;margin-bottom:10px}
+  .sign td{height:54px;vertical-align:middle;text-align:center;width:20%}
+  .sign .role{background:#eef3f9;color:var(--navy);font-weight:700;height:22px;font-size:11px}
+  .sign .name{color:var(--gray);font-size:11px;height:16px}
+  .stampnote{text-align:right;color:var(--gray);font-size:10px;margin:-4px 0 14px}
+  h2{font-size:15px;color:var(--navy);border-left:5px solid var(--navy);padding-left:8px;margin:26px 0 8px}
+  h3{font-size:13px;margin:16px 0 6px;color:var(--navy2)}
+  ol,ul{margin:4px 0 10px;padding-left:20px}
+  li{margin:3px 0}
+  .box{border:1px solid var(--line);background:#f9fbfd;padding:10px 12px;margin:10px 0}
+  .tag{display:inline-block;font-size:10px;border:1px solid var(--line);border-radius:3px;padding:0 4px;color:var(--gray);margin-left:3px}
+  .foot{margin-top:28px;border-top:1px solid var(--line);padding-top:10px;font-size:10.5px;color:var(--gray)}
+  .attach li{font-size:11.5px}
+  @media print{
+    body{background:#fff}
+    .toolbar{display:none}
+    .page{box-shadow:none;border:0;margin:0;max-width:none;padding:0}
+    h2{page-break-after:avoid}
+    table,.box{page-break-inside:avoid}
+  }
+  @page{size:A4;margin:16mm 16mm 18mm}
+</style>
+</head>
+<body>
+
+<div class="toolbar">
+  <span>K-water 전자결재 상신용 기안문 · A4 인쇄 최적 · ○ 표시는 상신 시 작성</span>
+  <button onclick="window.print()">인쇄 / PDF 저장</button>
+</div>
+
+<div class="page">
+  <div class="top">
+    <div class="logo">K-water <small>한국수자원공사</small></div>
+    <div class="doc-type">전자결재 상신문 · 대외비(검토 후 공개)</div>
+  </div>
+
+  <h1>기 안 문</h1>
+  <div class="subtitle">공공데이터 연계 기반 「Water Living Check」 신규 공공서비스 추진 기획(안)</div>
+
+  <table class="sign">
+    <tr>
+      <td class="role">기안</td>
+      <td class="role">검토</td>
+      <td class="role">협조</td>
+      <td class="role">전결</td>
+      <td class="role">승인</td>
+    </tr>
+    <tr>
+      <td><div class="name">○○팀 ○○○</div></td>
+      <td><div class="name">○○팀장 ○○○</div></td>
+      <td><div class="name">○○부서장 ○○○</div></td>
+      <td><div class="name">○○본부장 ○○○</div></td>
+      <td><div class="name">○○○</div></td>
+    </tr>
+  </table>
+  <div class="stampnote">전자결재 시스템 서명으로 갈음</div>
+
+  <table class="meta">
+    <tr><th>문서번호</th><td>○○본부-2026-○○○</td><th>기안일자</th><td>2026. ○. ○.</td></tr>
+    <tr><th>수신처</th><td>본사 각 부서장, 지역본부장</td><th>시행일자</th><td>결재일로부터 즉시</td></tr>
+    <tr><th>참조</th><td>○○</td><th>공개구분</th><td>대외비(검토 후 공개)</td></tr>
+    <tr><th>제목</th><td colspan="3">공공데이터 연계 기반 「Water Living Check」 신규 공공서비스 추진 기획(안)</td></tr>
+  </table>
+
+  <div class="box">
+    본 문서는 공개자료 기반 개인 기획 시안이며 K-water의 공식 서비스·확정 사업이 아님. 수치 중 출처가 없는 값은 가정(<span class="tag">가정</span>·<span class="tag">제안</span>)이며 실제 데이터 확인 후 변경될 수 있음.
+  </div>
+
+  <h2>1. 관련 근거</h2>
+  <ul>
+    <li>「공공데이터의 제공 및 이용 활성화에 관한 법률」 및 동법 시행령</li>
+    <li>「공동주택관리법」 제63조(공동주택관리정보시스템) 등 관리정보 공개 관련 규정</li>
+    <li>「수도법」 및 K-water 지방상수도 수탁운영 협약(사업장별)</li>
+    <li>K-water 국가상수도정보시스템(waternow) 운영 및 동파위험정보 서비스</li>
+  </ul>
+
+  <h2>2. 추진 배경</h2>
+  <ol type="가">
+    <li>국민은 공동주택 입주 전 교통·학군·관리비 등은 확인할 수 있으나, <b>수도배관 노후·단수·동파·수질 정보는 K-water·국토교통부·K-apt·LH 등 여러 기관에 분산</b>되어 있어 입주 이후에야 인지하게 됨.</li>
+    <li>K-water는 국가상수도정보시스템을 통해 <b>동 단위 동파위험 알림지도</b>(양호/주의 24h/위험 8h/매우위험 2h, IoT 실측 + 기상청 자료 기반 가상온도센서)와 <b>세대 푸시알림</b>(22개 지방상수도 사업장 스마트미터·온도센서 설치 수용가, 2022 보도자료 기준)을 제공 중이며, 지역 단수·동파·수질·관로 데이터를 보유.</li>
+    <li>정부의 디지털플랫폼정부·공공데이터 개방·데이터 기반 행정 기조에 부합하며, <b>기존 인프라를 단지·이사 맥락으로 확장</b>하는 저비용 고효과 모델이 가능함.</li>
+  </ol>
+
+  <h2>3. 사업 개요</h2>
+  <table>
+    <tr><th>사업명</th><td>Water Living Check (이사 전 공동주택 물관리 정보 조회 서비스)</td></tr>
+    <tr><th>목적</th><td>아파트 <b>단지 단위</b> 물관리 정보 조회·비교·점검 필요도·입주 전 체크리스트 제공으로 정보 비대칭 해소</td></tr>
+    <tr><th>대상</th><td>전국 아파트 단지(민간 분양·LH·SH·GH 공공임대·혼합·매입임대 <b>전체</b>)</td></tr>
+    <tr><th>기본 단위</th><td>아파트 단지(국토교통부 공동주택 단지코드 기준)</td></tr>
+    <tr><th>제공 수단</th><td>웹 대시보드 5페이지(전국 현황 / 지역 분석 / 이사 전 조회·비교 / 정책 지원 / 출처·한계)</td></tr>
+    <tr><th>K-water 역할</th><td><b>정보 연계 플랫폼</b>(데이터 분석·기술 지원). 단지 내부 시설 직접 관리 아님</td></tr>
+    <tr><th>협력 기관</th><td>국토교통부·한국부동산원(K-apt), LH·지방공사, 지자체 상수도사업본부, 기후에너지환경부, 기상청</td></tr>
+    <tr><th>소요 예산</th><td>시범 단계 별도 산출(기존 인프라 활용 전제)</td></tr>
+    <tr><th>추진 기간</th><td>6개월(데이터 검증 → 대시보드 → 기획·검증 → 시범 실증)</td></tr>
+  </table>
+
+  <h2>4. 주요 추진 내용</h2>
+
+  <h3>가. 데이터 연계 체계</h3>
+  <table>
+    <tr><th style="width:26%">데이터</th><th style="width:36%">출처</th><th>활용</th></tr>
+    <tr><td>단지 기본정보(단지코드·연식·세대수·급수방식·난방방식)</td><td>국토교통부 공동주택 단지 기본정보(15073271)</td><td><b>단지 마스터</b></td></tr>
+    <tr><td>단지 관리·공사·점검 정보</td><td>K-apt(한국부동산원)</td><td>단지 이력</td></tr>
+    <tr><td>공공임대 단지정보(기관명·PNU·건물형태·난방방식)</td><td>마이홈포털 공공임대 API, LH 단지정보(15080989)</td><td>보강</td></tr>
+    <tr><td>단수·동파 통계·관로</td><td>K-water(15118069, 15117811, 15118020)</td><td>지역 지표</td></tr>
+    <tr><td>수질(정수장·수도꼭지)</td><td>K-water 상수도법정수질정보(15090339), 수도꼭지(15093931), 표준수질(15013114)</td><td><b>지역 단위</b> 수질</td></tr>
+    <tr><td>한파</td><td>기상청</td><td>동파 위험</td></tr>
+    <tr><td>주택·가구</td><td>KOSIS</td><td>표준화 분모</td></tr>
+  </table>
+  <ul>
+    <li>단지 마스터 키: <b>국토부 단지코드</b>, 보조 키: <b>PNU·도로명주소</b>로 기관 간 식별자 매칭, 실패 단지는 <code>미매칭</code> 표시.</li>
+    <li><b>수질은 정수장·수도꼭지 검사 기준의 지역 수질로만 표시</b>하고 개별 단지·세대의 수질로 표시하지 않음(단지 내부 배관·저수조 미반영).</li>
+  </ul>
+
+  <h3>나. 서비스 기능</h3>
+  <ol>
+    <li><b>공동주택 검색</b> — 연식, 세대수, 급수방식, 관리방식, 확인 가능한 배관·점검 이력, 지역 단수·동파 통계, 데이터 갱신일</li>
+    <li><b>공동주택 비교</b> — 최대 3개 단지, 지역 통계와 단지 정보 구분, 미확인 항목은 "관리사무소 확인 필요"</li>
+    <li><b>물관리 점검 필요도</b> — 연식·교체 이력·지역 단수·동파율·한파 결합. <b>위험도·안전등급 아닌 점검 필요도</b>, 가중치 가정, 정보 부족 시 등급 미산정</li>
+    <li><b>입주 전 체크리스트</b> — 배관 교체, 수압·온수, 녹물(수돗물 안심확인제 신청 연결), 계량기 위치·보온, 저수조 청소, 최근 단수, 관리주체</li>
+    <li><b>공공 물관리 지원 정책</b> — 정보 부족·점검 수요 높은 지역 분석 → 점검 지원, 배관 조사, 스마트계량기 확대 검토, 동파 예방, 협력, 정보 공개 표준화</li>
+  </ol>
+
+  <h3>다. 정보공개 리스크 관리</h3>
+  <ul>
+    <li><b>기본 비공개 3단계</b>: 지역 통계(공개) / 단지명 상세(권한자) / 단지코드 본인 열람(검색엔진 노출 금지)</li>
+    <li>평가 아닌 <b>사실만</b> 표시, 점수·등급·순위 시민 화면 비노출, 빨간 경고 금지</li>
+    <li><b>오류 신고 → 관리주체 의견청취 → 14일 검토 → 정정 이력 공개</b>, 공표 전 사실확인</li>
+    <li>자산가치 저하·낙인효과 방지를 위해 "부동산 가격 판단에 사용 금지" 고지, 시범 전 <b>정보공개 영향평가</b></li>
+    <li>개인정보: 세대·호수·사용량 미수집·미노출, 소규모 단지 통계 비공개</li>
+  </ul>
+
+  <h3>라. 추진 체계(안)</h3>
+  <table>
+    <tr><th style="width:30%">구분</th><th>역할</th></tr>
+    <tr><td>K-water</td><td>정보 연계 플랫폼·데이터 분석·기술 지원</td></tr>
+    <tr><td>국토교통부·한국부동산원(K-apt)</td><td>단지 마스터·관리정보 제공</td></tr>
+    <tr><td>LH·지방공사</td><td>공공임대 단지정보 보강·협의</td></tr>
+    <tr><td>지자체</td><td>소관 시설·지원사업·민원·안심확인제</td></tr>
+    <tr><td>관리사무소</td><td>단지 내부 확인·정보 제공·정정</td></tr>
+    <tr><td>입주민·이사 예정자</td><td>조회·비교·체크리스트</td></tr>
+  </table>
+
+  <h2>5. 추진 일정</h2>
+  <table>
+    <tr><th class="c" style="width:12%">단계</th><th>내용</th><th class="c" style="width:18%">기간(안)</th></tr>
+    <tr><td class="c">1단계</td><td>데이터 수집·검증(원본 구조·기간·단위·결측·커버리지), 기존 서비스 조사, 사례 5건 이상</td><td class="c">0~1개월</td></tr>
+    <tr><td class="c">2단계</td><td>지역 분석, 단지 매칭, 점검 필요도 모델, 5페이지 대시보드</td><td class="c">1~2개월</td></tr>
+    <tr><td class="c">3단계</td><td>차별성·한계·비용효과·기관 협력 정리, 현업 확인</td><td class="c">2~3개월</td></tr>
+    <tr><td class="c">4단계</td><td><b>아파트 단지 단위</b> 시범 실증(1~2개 시군구)</td><td class="c">3~6개월</td></tr>
+  </table>
+
+  <h2>6. 기대효과</h2>
+  <ul>
+    <li>입주 전 수도시설 정보 확인으로 <b>입주 후 예상치 못한 물 관련 불편 감소</b></li>
+    <li>정보 부족·점검 수요 높은 지역·단지의 <b>예방적 유지보수와 예산 배분 근거</b> 확보</li>
+    <li>K-water 기존 인프라(waternow·동파위험 지도·수질 데이터) 활용도 제고 및 수탁 지자체 서비스 차별화</li>
+    <li>성과지표: 정보 조회 커버리지, 데이터 확보율, 입주 전 확인행동률, 예방 1건당 비용, 회피 복구비, B/C</li>
+    <li>수치로 제시할 수 없는 절감액·감소율은 실제 성과가 아닌 시뮬레이션으로 표시</li>
+  </ul>
+
+  <h2>7. 검토 의견(요청)</h2>
+  <ul>
+    <li>본 사업은 K-water가 단지 내부 수도시설을 <b>직접 관리하는 사업이 아니라 정보 연계 플랫폼</b> 사업으로, 관리 권한·예산 부담 없이 추진 가능</li>
+    <li>다만 <b>단지별 배관 교체·점검 이력 공개 범위, 기관 간 단지코드 매칭 키, 관리사무소 정보 제공 부담</b>은 현업 확인이 필요하며, 확인 결과에 따라 추진 범위를 조정</li>
+    <li>공공임대(LH·지방공사)에 한정하지 않고 <b>아파트 단지 전체</b>를 대상으로 하되, 시범 대상은 데이터 확보율·점검 필요도·형평성 기준으로 선정</li>
+  </ul>
+
+  <h2>8. 요청 사항</h2>
+  <ol>
+    <li>「Water Living Check」 신규 서비스 추진 기획(안) 승인</li>
+    <li>데이터 연계·시범사업 추진을 위한 관련 부서(수도사업·디지털·법무) 협조</li>
+    <li>시범사업 예산 편성 검토 및 현업 확인 질문(붙임 3)에 대한 의견 회신</li>
+  </ol>
+
+  <h2>붙임</h2>
+  <ol class="attach">
+    <li>Water Living Check 기획안(요약) — Water_Living_Check_기획안.md</li>
+    <li>데이터 연계 목록 및 기관 협업 — Water_Living_Check_기관협업_수질연계.md</li>
+    <li>현업 확인 질문 목록(10개)</li>
+    <li>실행 프롬프트(3단계) — Water_Living_Check_실행프롬프트_3단계.md</li>
+    <li>정보공개 리스크 보완 및 추진 근거 — Water_Living_Check_리스크보완_및_사업근거.md</li>
+  </ol>
+
+  <div class="foot">
+    ※ 본 문서는 공개자료 기반 개인 기획 시안이며 K-water 공식 서비스·확정 사업이 아님. ○ 표시 항목은 전자결재 상신 시 작성·확정한다.
+  </div>
+</div>
+
+</body>
+</html>
