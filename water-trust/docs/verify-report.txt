@@ -1,0 +1,40 @@
+PASS WT_DATA JSON 파싱
+PASS 원본 CSV: K-water 468행 — actual 468
+PASS 앱 데이터: 정수장 39곳 — actual 39
+PASS 앱 데이터: 468건 — actual 468
+PASS 원본 CSV ↔ 앱 데이터 값 일치 — 7020개 값 비교, 불일치 0
+PASS 주요 12항목 전부 기준 이내 (468/468) — pass 468, fail(all items) 0, coreFail 0
+PASS 지적사항 유형 합 = 245 — 114+55+47+29=245
+PASS 조치 완료 + 조치 중 = 245 — 182+63
+PASS 조치 완료율 182/245 = 74.29%
+PASS 필드 점검표 19개 (확보 4·부분 12·미확보 3) — {"부분":12,"확보":4,"미확보":3}
+PASS A1 54.5% / A2 53.3%
+PASS A3 78.7 / A4 76.7 / A5 80.1 / A6 78.3 / A7 78.3 / A8 77 / A9 52.1 / A10 80.2
+PASS 만족도 추이 77.4 → 79.9 → 80.2 — 77.4,79.9,80.2
+PASS C 37.9 / 53.6 / 34.3 / 61.3 / 58.2
+PASS A7/A8 분모 표기 존재(약 138명·약 261명)
+PASS 사례 4건 존재
+PASS 12개 관리자 메뉴 정의 — menus=12
+PASS 메뉴 01 렌더 함수 view01
+PASS 메뉴 02 렌더 함수 view02
+PASS 메뉴 03 렌더 함수 view03
+PASS 메뉴 04 렌더 함수 view04
+PASS 메뉴 05 렌더 함수 view05
+PASS 메뉴 06 렌더 함수 view06
+PASS 메뉴 07 렌더 함수 view07
+PASS 메뉴 08 렌더 함수 view08
+PASS 메뉴 09 렌더 함수 view09
+PASS 메뉴 10 렌더 함수 view10
+PASS 메뉴 11 렌더 함수 view11
+PASS 메뉴 12 렌더 함수 view12
+PASS 시민용 화면 렌더 함수
+PASS 시뮬레이터 8개 시나리오
+PASS 오프라인 실행: 외부 <script src>/<link> 없음
+PASS 공식 서비스 아님 문구 존재
+PASS 법정 검사 대체 아님 문구 존재
+PASS AI 최종 판정 아님 문구 존재
+PASS 모의 데이터 배지 존재
+PASS 안전 안내 금지 문구 존재
+PASS 절감액 미산출 문구 존재
+
+TOTAL 38 / FAILED 0
