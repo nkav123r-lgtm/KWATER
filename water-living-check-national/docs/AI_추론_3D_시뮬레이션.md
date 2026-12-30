@@ -3,8 +3,10 @@
 기준일: **2026-12-30** · 담당: 팀 C · 파일: `app/sim3d.js`, `app/data/cases.js`, `data/refined/domestic_cases.json`, `collector/06_build_cases.js`, `app/vendor/three.min.js`(Three.js r149 UMD, 594KB)
 
 > 대시보드 상단 **`AI 추론·3D`** 탭(키보드 `6`) 또는 단지 상세 패널의 **`3D 추론 보기`** 버튼으로 진입합니다.
-> 딥링크: `index.html#sim3d/<kaptCode>`(기본 탭), `#sim3d/<kaptCode>/infer|shower|quality|case`
-> 예시: `index.html#sim3d/A36784101` (대원칸타빌2차, 청주), `#sim3d/A36082012` (율량현대산업개발), `#sim3d/A36009002` (영운한진신세대)
+> 딥링크: `index.html#sim3d/<kaptCode>`(기본=build), `#sim3d/<kaptCode>/infer|shower|quality|case`
+> 옵션(경로 뒤에 추가): `/preset` 울산 사례 조건 프리셋(가상) · `/dry` 직결·15층·15층 선택(상층 공급 불가) · `/zoom` 선택 층 확대
+> 예시: `index.html#sim3d/A36784101` (대원칸타빌2차, 청주), `#sim3d/A36784101/build/preset/zoom` (울산 프리셋+확대), `#sim3d/A36784101/infer/preset` (2D 도식 + R1 성립)
+> 미리보기 런처: `app/demo_water_3d.html` (수정한 화면으로 바로 가는 링크 모음)
 
 ## 1. 데이터 4분류 · 색상
 
@@ -124,6 +126,8 @@ CASE01~06은 규칙 **설계**에 사용했으므로 검증 지표 계산에 넣
 | `#sim3d/A36784101/quality` | 7구간·정수장 시도 평균 표시, 오류 0 (`12_sim3d_quality_1920.png`) |
 | `#sim3d/A36784101/case` | 검증 지표 "미산출", 사례 카드, 오류 0 (`13_sim3d_cases_1920.png`) |
 | 프리셋 + 공급압력 실측 45m + 변경 전후 비교 | 절대 가용수두 30.8 mH₂O ≈ 301 kPa ≈ 3.07 kgf/㎠ 표시, 2개 건물 동시 비교 렌더, 오류 0 |
-| 2D 회귀: `#apt/A13593908` | 지도·상세 정상, 상세 패널 "3D 추론 보기" 버튼 표시, 오류 0 |
+| 2D 회귀: `#apt/A13593908` | 지도·상세 정상, 상세 패널 "3D 물줄기 보기" 버튼 → 클릭 시 해당 단지 3D로 전환, 오류 0 |
+| 딥링크 옵션: `#sim3d/A36784101/build/preset/zoom`, `/build/dry/zoom`, `/infer/preset` | 프리셋·확대·공급 불가·2D 도식 모두 정상, 오류 0 |
+| 데스크톱 앱 내 브라우저(실제 GPU, oc-preview) | 런처 → "울산 프리셋+확대" 링크 클릭 → 대시보드 3D 물줄기 표시, ② 2D 도식 탭 전환 모두 정상, 콘솔 오류 0 |
 
 한계: 이 검증은 headless(SwiftShader 소프트웨어 렌더링)·정적 스크린샷 기준이며, 실제 GPU에서의 프레임률·모바일 터치 조작·사람에 의한 클릭 흐름(검색→선택→탭 이동)은 검증하지 않았습니다. 프리셋/실측 입력/비교 모드는 테스트용 임시 HTML로 자동 클릭해 확인했습니다.

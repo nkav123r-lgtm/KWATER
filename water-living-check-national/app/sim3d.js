@@ -1197,20 +1197,10 @@
     $("#bCmp").onclick = function () { state.model.compare = !state.model.compare; if (state.model.compare) { state.baseline = clone(state.model); state.baseline.compare = false; } onModelChange(); };
     $("#bRot").onclick = function () { state.model.autoRotate = !state.model.autoRotate; syncBuild(); };
     $("#bView").onclick = function () { if (VIEWS.build) { var o = VIEWS.build.orbit, m = state.model; o.az = o.az0; o.el = o.el0; o.dist = Math.max(14, m.floors * 1.9); o.target.set(0, m.floors * 0.5 + 0.6, 0); } };
-    $("#bZoom").onclick = function () {
-      var v = VIEWS.build; if (!v || !v.orbit) return;
-      var m = state.model;
-      v.orbit.target.set(m.compare ? 4.9 : 0, m.floor - 0.35, 0);
-      v.orbit.dist = m.compare ? 18 : 13;
-      v.orbit.el = 1.3;
-    };
+    $("#bZoom").onclick = function () { applyZoomToSelected(); };
     $("#btnReset3").onclick = function () { state.model = defaultModel(); state.baseline = defaultModel(); resetObs(); refreshAll(); };
     $("#btnPreset1").onclick = function () {
-      var m = state.model;
-      m.mode = "direct"; m.dPipe = 40; m.floors = 5; m.floor = 5; m.users = 5; m.pumpHead = 0; m.pumpState = "normal";
-      state.baseline = defaultModel(); state.baseline.floors = 5; state.baseline.floor = 5; state.baseline.users = 5;
-      state.obs = { extOK: true, upperRepeat: true, pipeCap: true };
-      state.ruleSel = "R1";
+      applyPreset1();
       refreshAll();
       if (VIEWS.build) { VIEWS.build.orbit.dist = 16; }
     };
@@ -1287,22 +1277,42 @@
     activateView(tab);
   }
   var SUBTABS = ["build", "infer", "shower", "quality", "case"];
-  function open(code, tab) {
+  // 시연용 프리셋(가상): 울산 사례 조건 — 5층·직결·40mm·동시사용 5세대 + R1 관측조건 3개 '예'
+  function applyPreset1() {
+    var m = state.model;
+    m.mode = "direct"; m.dPipe = 40; m.floors = 5; m.floor = 5; m.users = 5; m.pumpHead = 0; m.pumpState = "normal";
+    state.baseline = defaultModel(); state.baseline.floors = 5; state.baseline.floor = 5; state.baseline.users = 5;
+    state.obs = { extOK: true, upperRepeat: true, pipeCap: true };
+    state.ruleSel = "R1";
+  }
+  // 딥링크 옵션: preset(울산 프리셋) · dry(직결 15층 상층 공급 불가) · zoom(선택 층 확대)
+  function applyZoomToSelected() {
+    var v = VIEWS.build; if (!v || !v.orbit) return false;
+    var m = state.model;
+    v.orbit.target.set(m.compare ? 4.9 : 0, m.floor - 0.35, 0);
+    v.orbit.dist = m.compare ? 18 : 13; v.orbit.el = 1.3;
+    return true;
+  }
+  function open(code, tab, opts) {
     var a = findApt(code);
     if (!a) return;
+    opts = opts || [];
     state.code = code;
     state.model = defaultModel();
     state.baseline = defaultModel();
     resetObs();
     state.ruleSel = "R1";
+    if (opts.indexOf("preset") >= 0) applyPreset1();
+    if (opts.indexOf("dry") >= 0) { state.model.mode = "direct"; state.model.floors = 15; state.model.floor = 15; }
     state.tab = (tab && SUBTABS.indexOf(tab) >= 0) ? tab : "build";
     refreshAll();
     // 단지를 새로 열면 3D 시점을 전체 건물 보기로 되돌림(물줄기가 보이도록)
     if (VIEWS.build && VIEWS.build.orbit) { var o = VIEWS.build.orbit; o.az = o.az0; o.el = o.el0; o.dist = 30; o.target.set(0, state.model.floors * 0.5 + 0.6, 0); }
-    try { history.replaceState(null, "", "#sim3d/" + encodeURIComponent(code) + (state.tab !== "build" ? "/" + state.tab : "")); } catch (e) {}
+    try { history.replaceState(null, "", "#sim3d/" + encodeURIComponent(code) + (state.tab !== "build" ? "/" + state.tab : "") + opts.map(function (x) { return "/" + encodeURIComponent(x); }).join("")); } catch (e) {}
     // 상단 '단지탐색' 페이지에서 sim3d 페이지로 전환
     var nav = document.querySelector('#nav button[data-pg="sim3d"]');
     if (nav) nav.click();
+    if (opts.indexOf("zoom") >= 0) applyZoomToSelected();
   }
   function init() {
     var page = document.getElementById("pg-sim3d");

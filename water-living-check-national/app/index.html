@@ -1471,7 +1471,8 @@ function init(){
   } else if(dh.indexOf("sim3d/") === 0){
     var p3 = dh.slice(6).split("/");
     var c3 = decodeURIComponent(p3[0]), t3 = p3[1] ? decodeURIComponent(p3[1]) : "";
-    setTimeout(function(){ if(window.WLC3D) window.WLC3D.open(c3, t3); else gotoPage("sim3d"); }, 0);
+    var o3 = p3.slice(2).map(function(x){ return decodeURIComponent(x); });
+    setTimeout(function(){ if(window.WLC3D) window.WLC3D.open(c3, t3, o3); else gotoPage("sim3d"); }, 0);
   }
 }
 $("#btnCmp").onclick = function(){ gotoPage("compare"); };

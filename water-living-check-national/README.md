@@ -41,7 +41,8 @@ node app/server.js            # Node 22.5 이상 (node:sqlite 내장). 기본 �
 - **정책지원**: 예산·단지당 비용 슬라이더로 점검 가능 단지 수 시뮬레이션(가정 기반 계산임을 화면에 명시) + 규칙 기반 우선 점검 후보.
 - **출처·확보율**: 단지 수, 상세·주소·좌표·급수방식 확보율, 공개기록 보유 단지, 미매칭 수, 시도별 현황, 정수장 수질, 출처 목록·미확보 목록.
 - **AI 추론·3D**(키보드 `6`): 단지를 선택하면 **① 물 나오는 모습 3D**에서 각 층 수도꼭지로 물이 나오는 모습(물줄기 굵기·물방울 = √(H층/H1층) 상대 세기, 가상 시각화)을 보여주고, **② 수압 추론 도식(2D)** 에서 국내 조사사례 CASE01~06의 IF/THEN 규칙(R1~R6)으로 원인을 추론합니다. 이어서 ③ 샤워기 물줄기 체험, ④ 수질 경로(7구간) 3D, ⑤ 사례·검증 대시보드가 있습니다. 급수방식·최고층은 공개 DB에 없으므로 **보라색 "가상 설정"** 이 기본이고, 공급압력을 "실측 입력"한 경우에만 절대 수압을 표시합니다. 독립 검증은 수행하지 않아 검증 지표는 **"미산출"** 입니다.
-- 딥링크: `index.html?q=래미안`, `index.html?layer=wq`, `index.html#region`, `index.html#apt/A13593908`, `index.html#compare/A10027446,A10020645,A10025094`, `index.html#sim3d/A36784101` (`#sim3d/<kaptCode>/infer|shower|quality|case` 하위 탭)
+- 딥링크: `index.html?q=래미안`, `index.html?layer=wq`, `index.html#region`, `index.html#apt/A13593908`, `index.html#compare/A10027446,A10020645,A10025094`, `index.html#sim3d/A36784101` (`#sim3d/<kaptCode>/<탭>` — 탭 `build|infer|shower|quality|case`, 뒤에 옵션 `/preset`(울산 프리셋 가상) `/dry`(직결 15층 공급 불가) `/zoom`(선택 층 확대) 예: `#sim3d/A36784101/build/preset/zoom`)
+- **미리보기 런처**: `app/demo_water_3d.html` — 수정한 화면(① 물 나오는 모습 3D, ② 2D 추론 도식 등)으로 바로 이동하는 링크 모음(안내용)
 - `발표 모드`(전체 화면), 인쇄용 CSS 포함.
 
 ---

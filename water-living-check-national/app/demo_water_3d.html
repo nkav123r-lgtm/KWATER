@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Water Living Check — 물줄기 3D 미리보기</title>
+<style>
+  :root { --navy:#0B2545; --blue:#1D4ED8; --sky:#EFF6FF; --line:#DCE5F0; --gray:#64748B; --ink:#0F172A; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family:'Malgun Gothic','Apple SD Gothic Neo',system-ui,sans-serif; color:var(--ink); background:#F4F7FB; }
+  .wrap { max-width: 1080px; margin: 0 auto; padding: 28px 20px 60px; }
+  header { background: linear-gradient(135deg, #0B2545, #123B6D); color:#fff; border-radius: 18px; padding: 26px 28px; margin-bottom: 20px; }
+  header h1 { margin:0 0 8px; font-size: 26px; letter-spacing:-.3px; }
+  header p { margin:0; color:#CBD5E1; font-size: 14px; line-height: 1.6; }
+  .tags { margin-top: 12px; display:flex; gap:6px; flex-wrap:wrap; }
+  .tag { font-size: 11.5px; font-weight: 800; border-radius: 999px; padding: 2px 9px; border:1px solid transparent; }
+  .tag.sim { background:#EDE9FE; color:#5B21B6; border-color:#C4B5FD; }
+  .tag.real { background:#DCFCE7; color:#166534; border-color:#86EFAC; }
+  .tag.off { background:#DBEAFE; color:#1D4ED8; border-color:#93C5FD; }
+  .tag.inf { background:#FFEDD5; color:#9A3412; border-color:#FDBA74; }
+  h2 { font-size: 17px; margin: 26px 0 10px; color: var(--navy); }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 12px; }
+  a.card { display:block; text-decoration:none; color:inherit; background:#fff; border:1px solid var(--line); border-radius:14px; padding: 16px 18px; box-shadow: 0 4px 14px rgba(15,23,42,.05); transition: transform .12s, box-shadow .12s, border-color .12s; }
+  a.card:hover { transform: translateY(-2px); border-color:#93C5FD; box-shadow: 0 10px 24px rgba(29,78,216,.12); }
+  .num { display:inline-block; font-size: 12px; font-weight: 800; color:#fff; background: var(--blue); border-radius: 7px; padding: 2px 8px; margin-bottom: 8px; }
+  .num.d2 { background:#7C3AED; } .num.d3 { background:#0F766E; } .num.d4 { background:#B45309; } .num.d5 { background:#334155; }
+  .card .t { font-weight: 800; font-size: 15px; color: var(--navy); margin-bottom: 5px; }
+  .card .d { font-size: 12.5px; color: var(--gray); line-height: 1.55; }
+  .card .go { margin-top: 10px; font-size: 12.5px; font-weight: 800; color: var(--blue); }
+  .note { background:#fff; border:1px solid var(--line); border-radius: 14px; padding: 16px 18px; font-size: 13px; line-height: 1.7; }
+  .note b { color: var(--navy); }
+  .note ul { margin: 6px 0 0; padding-left: 18px; }
+  code { background:#F1F5F9; border-radius: 5px; padding: 1px 5px; font-size: 12px; }
+  .warn { background:#F5F3FF; border:1px solid #DDD6FE; color:#4C1D95; padding: 12px 16px; font-size: 13px; line-height:1.65; margin-top: 16px; border-radius: 12px; }
+  footer { margin-top: 26px; font-size: 12px; color: var(--gray); text-align:center; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Water Living Check — 물줄기 3D 미리보기</h1>
+    <p>수정한 화면으로 바로 이동하는 안내 페이지입니다. 단지(예시)를 선택하면 <b>각 층 수도꼭지로 물이 나오는 모습</b>을 3D로 보여주고,
+       <b>수압 추론은 3D가 아닌 2D 도식</b>으로 정리했습니다. 모든 링크는 인터넷 없이 <code>app/index.html</code>만으로 동작합니다.</p>
+    <div class="tags">
+      <span class="tag real">실제 측정</span><span class="tag off">공식 자료</span><span class="tag inf">근거 기반 추론</span><span class="tag sim">가상 시뮬레이션</span>
+    </div>
+  </header>
+
+  <h2>① 물 나오는 모습 3D (이번에 바뀐 3D 화면)</h2>
+  <div class="grid">
+    <a class="card" href="index.html#sim3d/A36784101">
+      <span class="num">①</span>
+      <div class="t">대원칸타빌2차 (청주) — 기본</div>
+      <div class="d">15층·부스터(가상). 각 층 수도꼭지 물줄기·물방울이 수압 계산에 따라 나옵니다. 선택 3층 <b>물줄기 세기(상대) 96%</b>.</div>
+      <div class="go">열기 →</div>
+    </a>
+    <a class="card" href="index.html#sim3d/A36784101/build/preset/zoom">
+      <span class="num">①</span>
+      <div class="t">울산 사례 프리셋(가상) + 선택 층 확대</div>
+      <div class="d">5층·직결·관경 40mm·동시사용 5세대. 선택 5층 <b>물줄기 세기(상대) 83%</b>, 물받이 컵 확대 보기.</div>
+      <div class="go">열기 →</div>
+    </a>
+    <a class="card" href="index.html#sim3d/A36784101/build/dry/zoom">
+      <span class="num">①</span>
+      <div class="t">직결·15층 — 상층 공급 불가(물줄기 없음)</div>
+      <div class="d">같은 조건에서 15층은 회색으로 바뀌고 <b>"물줄기 없음(가상 계산상 공급 불가)"</b> 으로 표시됩니다. 아래 층은 물줄기가 나옵니다.</div>
+      <div class="go">열기 →</div>
+    </a>
+    <a class="card" href="index.html#sim3d/A36082012">
+      <span class="num">①</span>
+      <div class="t">율량현대산업개발 (청주)</div>
+      <div class="d">단지를 검색·선택하면 그 단지의 공개정보(K-apt)와 3D 가상 건물이 연결됩니다.</div>
+      <div class="go">열기 →</div>
+    </a>
+  </div>
+
+  <h2>② 수압 추론 도식 (2D) — 3D에서 2D로 변경</h2>
+  <div class="grid">
+    <a class="card" href="index.html#sim3d/A36784101/infer">
+      <span class="num d2">②</span>
+      <div class="t">추론 도식 기본 (모두 판단 보류)</div>
+      <div class="d">① 확인된 사실 → ② 규칙 R1~R6 조건 대입(✓/✗/?) → ③ 원인 후보 → ④ 현재 판단. 미확인 조건이 있으면 판단 보류로 표시합니다.</div>
+      <div class="go">열기 →</div>
+    </a>
+    <a class="card" href="index.html#sim3d/A36784101/infer/preset">
+      <span class="num d2">②</span>
+      <div class="t">추론 도식 + 울산 프리셋(가상)</div>
+      <div class="d">R1 4/4 성립 → <b>원인 후보 1개</b>, 판단 "근거 기반 추론". 규칙 카드를 클릭하면 IF/THEN·근거 사례가 보입니다.</div>
+      <div class="go">열기 →</div>
+    </a>
+  </div>
+
+  <h2>③~⑤ 그대로 유지한 화면</h2>
+  <div class="grid">
+    <a class="card" href="index.html#sim3d/A36784101/shower"><span class="num d3">③</span><div class="t">샤워기 물줄기 체험</div><div class="d">실측/가상 모드 분리, 2L·10L 채우기 시간 계산.</div><div class="go">열기 →</div></a>
+    <a class="card" href="index.html#sim3d/A36784101/quality"><span class="num d4">④</span><div class="t">수질 경로 3D</div><div class="d">정수장 → 배수지 → 외부 공급관 → 저수조 → 공용배관 → 세대배관 → 수도꼭지 7구간.</div><div class="go">열기 →</div></a>
+    <a class="card" href="index.html#sim3d/A36784101/case"><span class="num d5">⑤</span><div class="t">사례·검증</div><div class="d">국내 사례 CASE01~06, 검증 지표는 독립 검증 0건이므로 "미산출".</div><div class="go">열기 →</div></a>
+  </div>
+
+  <h2>안내</h2>
+  <div class="note">
+    <b>이 페이지는 안내용(런처)입니다.</b> 링크를 누르면 실제 대시보드 <code>index.html</code>의 <code>AI 추론·3D</code> 탭으로 이동합니다.
+    <ul>
+      <li>3D 조작: 드래그(360° 회전) · 휠(확대/축소) · <b>선택 층 확대</b> 버튼 · <b>물줄기</b> 켜기/끄기.</li>
+      <li>물줄기 굵기·물방울 수 = <b>√(H층 ÷ H1층)</b> 상대 세기(가상 시각화, 실제 유량 L/min 아님).</li>
+      <li>급수방식·최고층은 공개 DB에 없어 <b>보라색 "가상 설정"</b> 이 기본이며, 공급압력을 "실측 입력"한 경우에만 절대 수압을 표시합니다.</li>
+      <li>딥링크 형식: <code>index.html#sim3d/&lt;kaptCode&gt;[/&lt;탭&gt;][/preset][/dry][/zoom]</code> — 탭: <code>build</code>(물 나오는 모습) · <code>infer</code>(2D 도식) · <code>shower</code> · <code>quality</code> · <code>case</code></li>
+    </ul>
+  </div>
+  <div class="warn">
+    ⚠ 3D 모델과 물줄기는 실제 단지의 공개된 급수방식·건물 특성을 반영한 <b>가상 구조도</b>이며, 실제 내부 배관 배치·설비 상태와 다를 수 있습니다.
+    검증은 headless Chrome 스크린샷 기준으로만 수행했습니다(실제 GPU·모바일 터치·사람 클릭 흐름 미검증).
+  </div>
+  <footer>Water Living Check · K-water AI 체험형 인턴 해커톤 · 2026-12-30</footer>
+</div>
+</body>
+</html>
