@@ -1,0 +1,72 @@
+name: deploy-pages
+
+# 배포 훅: main 에 push 되면 검증(repo-check 와 동일 항목) 후 GitHub Pages 로 배포한다.
+# 사전 조건(저장소 관리자 1회): Settings → Pages → Build and deployment → Source = GitHub Actions
+# 배포 주소: https://te5695-bot.github.io/KWATER/
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: 협업 파일·배포 대상 확인
+        run: |
+          test -f 진행상황.md
+          test -f 인수인계.md
+          test -f 팀_협업_가이드.md
+          test -f water-living-check-national/app/index.html
+          test -f water-living-check-national/app/data/cases.js
+          test -f water-living-check-national/app/vendor/three.min.js
+
+      - name: JS 문법 검사
+        run: |
+          for f in water-living-check-national/collector/*.js water-living-check-national/collector/lib/*.js \
+                   water-living-check-national/app/server.js water-living-check-national/app/sim3d.js \
+                   water-living-check-national/app/data/cases.js; do
+            [ -f "$f" ] && node --check "$f"
+          done
+
+      - name: JSON 파싱 검사
+        run: |
+          node -e "JSON.parse(require('fs').readFileSync('water-living-check-national/data/refined/domestic_cases.json','utf8')); console.log('domestic_cases.json OK')"
+          node -e "JSON.parse(require('fs').readFileSync('water-living-check-national/package.json','utf8')); console.log('package.json OK')"
+
+      - name: 오프라인 데이터 포함 확인
+        run: |
+          for f in apartments.js history.js water_quality.js meta.js map_kr.js cases.js; do
+            test -s "water-living-check-national/app/data/$f"
+          done
+          echo "app/data OK"
+
+  deploy:
+    needs: verify
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: water-living-check-national/app
+      - id: deployment
+        uses: actions/deploy-pages@v4

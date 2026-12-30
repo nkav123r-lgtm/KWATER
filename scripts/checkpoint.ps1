@@ -41,7 +41,11 @@ for ($i = 1; $i -le 5; $i++) {
     exit 1
   }
   git push $Remote $Branch
-  if ($LASTEXITCODE -eq 0) { Write-Host "푸시 완료 (시도 $i회)"; exit 0 }
+  if ($LASTEXITCODE -eq 0) {
+    Write-Host "푸시 완료 (시도 $i회)"
+    Write-Host "배포: GitHub Actions 'deploy-pages' 가 검증 후 실행됩니다 → https://te5695-bot.github.io/KWATER/"
+    exit 0
+  }
   Write-Host "푸시 실패 → 최신 $Branch 를 rebase 후 재시도 ($i/5)"
   Start-Sleep -Seconds 2
 }

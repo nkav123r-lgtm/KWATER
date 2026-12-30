@@ -1,0 +1,60 @@
+#!/bin/sh
+# KWATER 공용 pre-commit 훅 (저장소 .githooks/ 에 버전 관리됨)
+# 차단 항목
+#   1) 5MB 초과 파일
+#   2) 커밋 금지 파일 (*.zip, *.sqlite, *.jsonl, node_modules/ 등)
+#   3) .ps1 파일 UTF-8 BOM 누락 (Windows PowerShell 5.1 한글 파싱 오류 방지)
+#   4) 비밀키 패턴 / 충돌 마커(<<<<<<<, >>>>>>>)
+#   5) detached HEAD 상태에서 커밋
+# 우회(긴급): KWATER_SKIP_HOOKS=1 git commit ...
+
+[ "$KWATER_SKIP_HOOKS" = "1" ] && exit 0
+
+root=$(git rev-parse --show-toplevel 2>/dev/null) || exit 0
+cd "$root" || exit 0
+
+if ! git symbolic-ref -q HEAD >/dev/null 2>&1; then
+  echo "[pre-commit] detached HEAD 상태입니다. 'git switch main' 후 다시 시도하세요." >&2
+  exit 1
+fi
+
+tmp=".git/kwater_precommit.$$"
+git -c core.quotepath=false diff --cached --name-only --diff-filter=ACMR > "$tmp" || { rm -f "$tmp"; exit 0; }
+fail=0
+
+while IFS= read -r f; do
+  [ -z "$f" ] && continue
+  case "$f" in
+    *.zip|*.sqlite|*.sqlite-journal|*.sqlite-wal|*.sqlite-shm|*.jsonl|node_modules/*)
+      echo "[pre-commit] 커밋 금지 파일: $f (.gitignore / 팀_협업_가이드 §7)" >&2
+      fail=1
+      continue ;;
+  esac
+  size=$(git cat-file -s ":$f" 2>/dev/null || echo 0)
+  if [ "$size" -gt 5242880 ]; then
+    echo "[pre-commit] 5MB 초과 파일: $f (${size} bytes) — zip/dist 등은 커밋하지 마세요" >&2
+    fail=1
+  fi
+  case "$f" in
+    *.ps1)
+      bom=$(git cat-file blob ":$f" | head -c 3 | tr -d '\000')
+      if [ "$bom" != "$(printf '\357\273\277')" ]; then
+        echo "[pre-commit] $f: UTF-8 BOM 누락 → Windows PowerShell 5.1에서 한글 주석 파싱 오류가 납니다. BOM을 추가하세요." >&2
+        fail=1
+      fi ;;
+  esac
+done < "$tmp"
+rm -f "$tmp"
+
+bad=$(git -c core.quotepath=false diff --cached -U0 --diff-filter=ACMR | grep -E '^\+' | grep -E '(serviceKey=[A-Za-z0-9%_-]{16,}|ghp_[A-Za-z0-9]{30,}|github_pat_[A-Za-z0-9_]{30,}|sk-[A-Za-z0-9]{20,}|AKIA[0-9A-Z]{16}|-----BEGIN [A-Z ]*PRIVATE KEY-----|^\+(<<<<<<< |>>>>>>> ))')
+if [ -n "$bad" ]; then
+  echo "[pre-commit] 비밀키 패턴 또는 충돌 마커(<<<<<<< / >>>>>>>)가 포함된 변경:" >&2
+  printf '%s\n' "$bad" | head -n 5 >&2
+  fail=1
+fi
+
+if [ "$fail" -ne 0 ]; then
+  echo "[pre-commit] 커밋이 차단되었습니다. 고친 뒤 다시 커밋하세요." >&2
+  exit 1
+fi
+exit 0

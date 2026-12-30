@@ -1,0 +1,100 @@
+#!/bin/sh
+# KWATER 공용 pre-push 훅
+# 차단
+#   - 원격 브랜치 삭제
+#   - 강제 푸시(원격 덮어쓰기 / non-fast-forward)
+#   - origin/main 에 내 로컬에 없는 커밋이 있는 상태의 push (rebase 필요)
+#   - 금지 파일(*.zip, *.sqlite, *.jsonl, node_modules/) · 5MB 초과 파일 포함 push
+# 경고
+#   - 팀 커밋 메시지 형식이 아닌 커밋
+#   - 코드/데이터 변경 시 진행상황.md·인수인계.md 미갱신
+# 우회(긴급): KWATER_SKIP_HOOKS=1 / 강제 푸시만 KWATER_ALLOW_FORCE_PUSH=1 (관리자만)
+
+[ "$KWATER_SKIP_HOOKS" = "1" ] && exit 0
+
+root=$(git rev-parse --show-toplevel 2>/dev/null) || exit 0
+cd "$root" || exit 0
+
+remote="${1:-origin}"
+zero=0000000000000000000000000000000000000000
+empty_tree=4b825dc642cb6eb9a060e54bf8d69288fbee4904
+status=0
+tmp=".git/kwater_prepush.$$"
+
+while read -r local_ref local_sha remote_ref remote_sha; do
+  local_sha=$(printf '%s' "$local_sha" | tr -d '\r')
+  remote_sha=$(printf '%s' "$remote_sha" | tr -d '\r')
+  [ -z "$local_ref" ] && continue
+
+  if [ "$local_sha" = "$zero" ]; then
+    echo "[pre-push] 원격 브랜치 삭제를 막았습니다: $remote_ref" >&2
+    status=1
+    continue
+  fi
+
+  if [ "$remote_sha" != "$zero" ] && ! git merge-base --is-ancestor "$remote_sha" "$local_sha" 2>/dev/null; then
+    if [ "$KWATER_ALLOW_FORCE_PUSH" = "1" ]; then
+      echo "[pre-push] 경고: 강제 푸시 허용됨 — 다른 팀 커밋이 덮어써질 수 있습니다: $remote_ref" >&2
+    else
+      echo "[pre-push] 강제 푸시(원격 덮어쓰기)를 막았습니다: $remote_ref" >&2
+      echo "  최신 원격을 먼저 받아 rebase 하세요: scripts/sync.ps1 (또는 git pull --rebase --autostash origin main)" >&2
+      status=1
+      continue
+    fi
+  fi
+
+  base="$remote_sha"
+  [ "$base" = "$zero" ] && base="$empty_tree"
+
+  if [ "$remote_ref" = "refs/heads/main" ]; then
+    # 원격 main 최신 확인
+    git fetch --quiet "$remote" main </dev/null 2>/dev/null || true
+    tip=$(git rev-parse -q --verify FETCH_HEAD 2>/dev/null || true)
+    if [ -n "$tip" ] && ! git merge-base --is-ancestor "$tip" "$local_sha" 2>/dev/null; then
+      echo "[pre-push] origin/main 에 내 로컬에 없는 커밋이 있습니다. 먼저 rebase 하세요: scripts/sync.ps1" >&2
+      status=1
+      continue
+    fi
+
+    # 금지 파일 · 크기 검사
+    git -c core.quotepath=false diff --name-only --diff-filter=ACMR "$base" "$local_sha" </dev/null 2>/dev/null > "$tmp"
+    while IFS= read -r f; do
+      [ -z "$f" ] && continue
+      case "$f" in
+        *.zip|*.sqlite|*.sqlite-journal|*.sqlite-wal|*.sqlite-shm|*.jsonl|node_modules/*)
+          echo "[pre-push] 커밋 금지 파일이 포함되어 푸시를 막았습니다: $f" >&2
+          status=1 ;;
+        *)
+          sz=$(git cat-file -s "$local_sha:$f" 2>/dev/null || echo 0)
+          if [ "$sz" -gt 5242880 ]; then
+            echo "[pre-push] 5MB 초과 파일이 포함되어 푸시를 막았습니다: $f (${sz} bytes)" >&2
+            status=1
+          fi ;;
+      esac
+    done < "$tmp"
+
+    if [ "$status" -eq 0 ]; then
+      # 커밋 메시지 형식 (경고)
+      badmsg=$(git log --format=%s "$base..$local_sha" </dev/null 2>/dev/null | grep -vE '^(\[(WIP|DONE|FIX)\]\[(A|B|C|ALL)\] .+|chore: save S-Code changes|Merge .*|Revert .*|fixup!.*|squash!.*)$' | head -n 5)
+      if [ -n "$badmsg" ]; then
+        echo "[pre-push] 경고: 팀 커밋 메시지 형식이 아닌 커밋이 있습니다(푸시는 진행):" >&2
+        printf '%s\n' "$badmsg" | sed 's/^/    /' >&2
+      fi
+      # 진행상황/인수인계 갱신 (경고)
+      changed=$(git -c core.quotepath=false diff --name-only "$base" "$local_sha" </dev/null 2>/dev/null)
+      code_changed=$(printf '%s\n' "$changed" | grep -E '^water-living-check-national/(app|collector|data|python)/' | head -n 1)
+      if [ -n "$code_changed" ]; then
+        if ! printf '%s\n' "$changed" | grep -qE '^(진행상황\.md|인수인계\.md)$'; then
+          echo "[pre-push] 경고: 코드/데이터 변경이 있는데 진행상황.md·인수인계.md 가 이번 푸시에 갱신되지 않았습니다." >&2
+        fi
+      fi
+    fi
+  fi
+done
+
+rm -f "$tmp"
+
+if [ "$status" -ne 0 ]; then
+  echo "[pre-push] 푸시가 차단되었습니다. 위 안내를 해결한 뒤 다시 푸시하세요." >&2
+fi
+exit $status

@@ -1,0 +1,69 @@
+#!/bin/sh
+# KWATER 공용 commit-msg 훅
+#   - 커밋 메시지 형식 [WIP|DONE|FIX][A|B|C|ALL] 한 줄 요약  (다르면 경고만)
+#   - 팀 소유 범위(팀_협업_가이드 §3) 밖의 파일이 스테이징되면 커밋 차단
+#   - 팀 판단: 메시지의 [팀] 태그 → 없으면 git config kwater.team
+#   - 조율된 공동 수정 우회: KWATER_ALLOW_OUT_OF_SCOPE=1 git commit ...
+
+[ "$KWATER_SKIP_HOOKS" = "1" ] && exit 0
+
+msgfile="$1"
+[ -f "$msgfile" ] || exit 0
+first=$(head -n 1 "$msgfile" | tr -d '\r')
+
+case "$first" in
+  "Merge "*|"Revert "*|"fixup!"*|"squash!"*|"amend!"*) exit 0 ;;
+esac
+
+tag_team=$(printf '%s\n' "$first" | sed -nE 's/^\[(WIP|DONE|FIX)\]\[([ABC]|ALL)\] .*/\2/p')
+if [ -z "$tag_team" ]; then
+  echo "[commit-msg] 메시지 형식 안내: [WIP|DONE|FIX][A|B|C|ALL] 한 줄 요약 (예: [WIP][C] 3D 탭 연결)" >&2
+fi
+
+team="$tag_team"
+[ -z "$team" ] && team=$(git config --get kwater.team 2>/dev/null || true)
+if [ -z "$team" ]; then
+  echo "[commit-msg] 팀이 지정되지 않아 소유 범위 검사를 건너뜁니다. PC마다 1회: powershell -ExecutionPolicy Bypass -File scripts/install_hooks.ps1 -Team <A|B|C>" >&2
+  exit 0
+fi
+[ "$team" = "ALL" ] && exit 0
+
+owner_of() {
+  case "$1" in
+    water-living-check-national/collector/06_build_cases.js|water-living-check-national/app/sim3d.js|water-living-check-national/app/vendor/*|water-living-check-national/app/data/cases.js|water-living-check-national/data/refined/domestic_cases.json|water-living-check-national/blender/*|water-living-check-national/docs/AI_*)
+      echo C ;;
+    water-living-check-national/collector/*|water-living-check-national/data/*|water-living-check-national/python/*|water-living-check-national/docs/데이터_*|water-living-check-national/docs/API_*)
+      echo A ;;
+    water-living-check-national/app/index.html|water-living-check-national/app/server.js|water-living-check-national/app/data/apartments.js|water-living-check-national/app/data/history.js|water-living-check-national/app/data/water_quality.js|water-living-check-national/app/data/meta.js|water-living-check-national/app/data/map_kr.js|water-living-check-national/docs/screenshots/*|scripts/make_offline_zip.*)
+      echo B ;;
+    *)
+      echo SHARED ;;
+  esac
+}
+
+tmp=".git/kwater_commitmsg.$$"
+git -c core.quotepath=false diff --cached --name-only > "$tmp" || { rm -f "$tmp"; exit 0; }
+violations=""
+while IFS= read -r f; do
+  [ -z "$f" ] && continue
+  owner=$(owner_of "$f")
+  if [ "$owner" != "SHARED" ] && [ "$owner" != "$team" ]; then
+    violations="${violations}  [${owner} 소유] ${f}
+"
+  fi
+done < "$tmp"
+rm -f "$tmp"
+
+if [ -n "$violations" ]; then
+  if [ "$KWATER_ALLOW_OUT_OF_SCOPE" = "1" ]; then
+    echo "[commit-msg] 다른 팀 소유 파일 포함 — 조율 승인(KWATER_ALLOW_OUT_OF_SCOPE=1)으로 통과:" >&2
+    printf '%s' "$violations" >&2
+    exit 0
+  fi
+  echo "[commit-msg] 팀 ${team} 소유 범위 밖의 파일이 스테이징되어 커밋을 막았습니다 (팀_협업_가이드 §3):" >&2
+  printf '%s' "$violations" >&2
+  echo "  → 스테이징에서 빼기: git restore --staged <파일>" >&2
+  echo "  → 상대 팀과 조율해 수정한다면: KWATER_ALLOW_OUT_OF_SCOPE=1 git commit ... (또는 메시지 태그를 [ALL]로)" >&2
+  exit 1
+fi
+exit 0

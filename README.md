@@ -18,6 +18,7 @@
 | [`진행상황.md`](진행상황.md) | **현재 상태 보드**(팀별 완료/진행/미착수, 이슈, 다음 할 일) |
 | [`인수인계.md`](인수인계.md) | 다른 PC·다른 팀이 이어받을 때 필요한 실행법·원칙·사례 원문 대조·다음 단계 |
 | [`팀_협업_가이드.md`](팀_협업_가이드.md) | 3개 팀 동시 작업 규칙(trunk 기반, 체크포인트 스크립트, 담당 범위, 충돌 해결) |
+| [`훅_및_배포_가이드.md`](훅_및_배포_가이드.md) | **충돌·덮어쓰기 방지 git 훅**(`.githooks/`), 전역 설치 절차, push 시 GitHub Pages 자동 배포 |
 | [`water-living-check-national/README.md`](water-living-check-national/README.md) | 대시보드 상세 사용법·데이터 갱신·한계 |
 | [`water-living-check-national/docs/`](water-living-check-national/docs) | 확보율·품질 보고서, 데이터 출처·기준연도, 데이터 사전, API 연동 설명서, 스크린샷 |
 
